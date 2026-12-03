@@ -33,7 +33,6 @@
     };
   </script>
   <style>
-    /* Custom scrollbar & crisp tabular numbers */
     body {
       background-color: #070b14;
       color: #e2e8f0;
@@ -42,7 +41,6 @@
     .tabular-nums {
       font-variant-numeric: tabular-nums;
     }
-    /* Custom range slider styling */
     input[type="range"] {
       -webkit-appearance: none;
       appearance: none;
@@ -228,7 +226,6 @@
           <div id="distance-live-pair" class="font-mono text-[10px] text-slate-400 tabular-nums mt-0.5 truncate">
             CDNA -- vs Strike --
           </div>
-          <!-- Real-Time Cushion Progress Bar -->
           <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1.5">
             <div id="buffer-gauge-bar" class="h-full bg-amber-400 transition-all duration-75" style="width: 0%"></div>
           </div>
@@ -255,7 +252,6 @@
               <span id="prob-down" class="font-mono text-xl font-bold text-rose-400 tabular-nums">50.0%</span>
             </div>
           </div>
-          <!-- Probability Split Bar -->
           <div class="w-full h-1.5 bg-rose-500/40 rounded-full overflow-hidden mt-2">
             <div id="prob-bar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 50%"></div>
           </div>
@@ -291,25 +287,25 @@
           </div>
         </div>
 
-        <!-- Right Small Bubble: Multi-Interval Checkpoint Locks (T-05:00, T-03:00, T-02:00) -->
+        <!-- Right Small Bubble: Multi-Interval Checkpoint Locks (T-10:00, T-05:00, T-03:00, T-02:00) -->
         <div id="checkpoint-locks-card" class="md:col-span-6 lg:col-span-5 bg-[#0d1322] border border-slate-800/90 rounded-2xl p-3.5 sm:p-4 shadow-lg flex flex-col justify-between min-w-0">
-          <div class="flex items-center justify-between gap-2 mb-2.5">
+          <div class="flex items-center justify-between gap-2 mb-2">
             <span class="text-[11px] font-mono uppercase tracking-wider text-slate-300 font-semibold truncate">
               Multi-Interval Checkpoint Locks
             </span>
             <span class="text-[10px] font-mono text-slate-400 bg-slate-900 border border-slate-800 px-2 py-0.5 rounded-md shrink-0">
-              5m • 3m • 2m Left
+              10m • 5m • 3m • 2m
             </span>
           </div>
           <div class="w-full rounded-xl bg-slate-950/75 border border-slate-800/90 overflow-hidden">
             <table class="w-full text-left border-collapse text-[10px] xl:text-[11px] font-mono">
               <thead>
                 <tr class="border-b border-slate-800/90 text-[9px] xl:text-[10px] uppercase tracking-wider text-slate-400 bg-slate-900/60">
-                  <th class="py-2 px-1.5 font-semibold">Interval</th>
-                  <th class="py-2 px-1.5 font-semibold">Status</th>
-                  <th class="py-2 px-1.5 font-semibold">Call</th>
-                  <th class="py-2 px-1.5 font-semibold">CDNA</th>
-                  <th class="py-2 px-1.5 font-semibold text-right">Prob / Bid</th>
+                  <th class="py-1.5 px-1.5 font-semibold">Interval</th>
+                  <th class="py-1.5 px-1.5 font-semibold">Status</th>
+                  <th class="py-1.5 px-1.5 font-semibold">Call</th>
+                  <th class="py-1.5 px-1.5 font-semibold">CDNA</th>
+                  <th class="py-1.5 px-1.5 font-semibold text-right">Prob / Bid</th>
                 </tr>
               </thead>
               <tbody id="checkpoint-locks-tbody" class="divide-y divide-slate-800/70 tabular-nums">
@@ -339,7 +335,6 @@
             </div>
           </div>
 
-          <!-- Responsive Canvas Wrapper -->
           <div id="chart-container" class="relative w-full h-64 sm:h-80 rounded-xl bg-[#070b14] border border-slate-800/80 overflow-hidden">
             <canvas id="price-canvas" class="block w-full h-full"></canvas>
           </div>
@@ -512,6 +507,7 @@
           <div class="flex items-center gap-2 flex-wrap">
             <label for="lock-schedule-select" class="text-[11px] font-mono uppercase text-slate-400">Lock At:</label>
             <select id="lock-schedule-select" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono font-semibold text-amber-300 focus:border-sky-500 focus:outline-none">
+              <option value="600">T-10:00 (5m)</option>
               <option value="300">T-05:00 (10m)</option>
               <option value="180" selected>T-03:00 (12m)</option>
               <option value="120">T-02:00 (13m)</option>
@@ -612,14 +608,13 @@
      * 2. CDNA Exchange Calculation Method: simple average of the middle 15 of the last 25 bid/ask midpoints
      *    (trimming top 20% and bottom 20% outliers).
      * 3. Dynamic volatility- and time-scaled CDNA Safe Buffer (0.75σ + $10 index spread padding).
-     * 4. Side-by-side Live Preview & Multi-Interval Checkpoint Locks (T-05:00, T-03:00, T-02:00).
+     * 4. Side-by-side Live Preview & Multi-Interval Checkpoint Locks (T-10:00, T-05:00, T-03:00, T-02:00).
      * 5. Separate-Tab Zero-Input Autonomous Recommendation Tracker with Today / Yesterday / This Week / This Month audit,
      *    Safe Buffer Only filtering, $10.00 contract scale, and Current/Best Streak tracking.
      */
     (function () {
       'use strict';
 
-      // Calendar timeframe definitions & boundary helper
       const RANGE_LABELS = {
         today: { label: 'Today', shortTag: 'TODAY' },
         yesterday: { label: 'Yesterday', shortTag: 'YESTERDAY' },
@@ -666,7 +661,6 @@
           };
         }
 
-        // Default: 'today'
         return {
           startMs: todayStart,
           endMs: currentStartMs,
@@ -701,7 +695,7 @@
         annualVol: 0.48,
         lockAtSecRemaining: 180,      // Consistent fixed lock at T-03:00
         autoLockedWindows: {},        // Map of windowStartMs -> locked recommendation object
-        windowCheckpointLocks: {},    // Map of windowStartMs -> { 300, 180, 120 } checkpoint snapshots
+        windowCheckpointLocks: {},    // Map of windowStartMs -> { 600, 300, 180, 120 } checkpoint snapshots
         lastCheckpointRenderSig: '',
         recommendations: [],          // Combined active + historical graded windows
         historicalMinuteMap: new Map(), // unixSec -> price
@@ -817,9 +811,15 @@
       }
 
       function formatSignedUSD(val) {
-        if (val === null || val === undefined || isNaN(val)) return '+$0.00';
+        if (val === null || val === undefined || isNaN(val)) return '$0.00';
         const sign = val >= 0 ? '+' : '-';
         return sign + '$' + Math.abs(val).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function formatSignedDollars(val) {
+        if (val === null || val === undefined || isNaN(val)) return '+$0.00';
+        const sign = val >= 0 ? '+' : '-';
+        return sign + '$' + Math.abs(val).toFixed(2);
       }
 
       function formatTimeHHMM(ms) {
@@ -861,7 +861,6 @@
         }, 3600);
       }
 
-      // Standard Normal Cumulative Distribution Function (Abramowitz & Stegun)
       function normalCDF(x) {
         const sign = x < 0 ? -1 : 1;
         const absX = Math.abs(x) / Math.SQRT2;
@@ -875,11 +874,6 @@
         return 0.5 * (1 + sign * erf);
       }
 
-      /**
-       * CDNA Exchange Calculation Method:
-       * Takes up to the last 25 bid/ask midpoint quotes, trims the top 20% and bottom 20%
-       * of quotes to eliminate single-tick outliers, and returns the arithmetic mean of the middle 60%.
-       */
       function computeCdnaTrimmedIndex(samples) {
         if (!samples || samples.length === 0) return state.spotPrice;
         if (samples.length < 5) {
@@ -898,10 +892,6 @@
         return computeCdnaTrimmedIndex(state.midpointBuffer);
       }
 
-      /**
-       * Computes CDNA-adjusted binary option probabilities.
-       * Accounts for variance compression during CDNA's final ~25-second trimmed midpoint window.
-       */
       function computeFairProbabilities(spot, strike, secRemaining, annualVol, cdnaIndex) {
         if (!spot || !strike || strike <= 0) {
           return { up: 0.5, down: 0.5, sigmaDollars: 20, zScore: 0 };
@@ -1064,36 +1054,37 @@
         const currentStartSec = Math.floor(nowSec / windowDurationSec) * windowDurationSec;
         const currentEndSec = currentStartSec + windowDurationSec;
 
-        // 1. Recover active window opening strike & mid-window trajectory bars
+        // 1. Recover active window opening strike & trajectory history if opened mid-window
         const activeStrike = getCdnaIndexProxyAtSec(currentStartSec) || getHistoricalPriceAtSec(currentStartSec);
         if (activeStrike && !state.strikeUserEdited) {
           state.strikePrice = Number(activeStrike.toFixed(2));
           els.strikeInput.value = state.strikePrice.toFixed(2);
         }
 
-        if (state.priceHistory.length < 3) {
+        // Backfill active window trajectory points from historical 1m bars if opened mid-window
+        const activeStartMs = currentStartSec * 1000;
+        const existingEarlyPts = state.priceHistory.some((pt) => pt.time >= activeStartMs && pt.time <= activeStartMs + 90000);
+        if (!existingEarlyPts) {
+          const backfilledPts = [];
           for (let tSec = currentStartSec; tSec <= nowSec; tSec += 60) {
-            const barPx = state.historicalMinuteMap.get(tSec);
-            if (barPx) {
-              state.priceHistory.push({
-                time: tSec * 1000,
-                price: barPx,
-                cdna: barPx
-              });
+            const px = state.historicalMinuteMap.get(tSec);
+            if (px) {
+              backfilledPts.push({ time: tSec * 1000, price: px, cdna: px });
             }
           }
-          state.priceHistory.sort((a, b) => a.time - b.time);
+          if (backfilledPts.length > 0) {
+            state.priceHistory = [...backfilledPts, ...state.priceHistory.filter((pt) => pt.time > backfilledPts[backfilledPts.length - 1].time)];
+          }
         }
 
-        // Recover active window locks for all checkpoints (T-05:00, T-03:00, T-02:00) if opened mid-window
+        // Recover active window locks for all checkpoints (T-10:00, T-05:00, T-03:00, T-02:00) if opened mid-window
         const rebuiltRecs = [];
-        const activeStartMs = currentStartSec * 1000;
         if (!state.windowCheckpointLocks[activeStartMs]) {
-          state.windowCheckpointLocks[activeStartMs] = { 300: null, 180: null, 120: null };
+          state.windowCheckpointLocks[activeStartMs] = { 600: null, 300: null, 180: null, 120: null };
         }
 
         if (activeStrike) {
-          [300, 180, 120].forEach((cpSec) => {
+          [600, 300, 180, 120].forEach((cpSec) => {
             const cpLockSec = currentEndSec - cpSec;
             if (nowSec >= cpLockSec) {
               const cpCdna = getCdnaIndexProxyAtSec(cpLockSec) || getCdnaIndexValue() || state.spotPrice;
@@ -1127,7 +1118,7 @@
         if (primaryCpLock && activeStrike) {
           const activeReqBuffer = computeRequiredSafeBuffer(primaryCpLock.spotAtLock, state.lockAtSecRemaining, state.annualVol);
           const activeAbsDist = Math.abs(primaryCpLock.spotAtLock - activeStrike);
-          const activeHasSafeBuffer = activeAbsDist >= activeReqBuffer;
+          const activeSafeBuffer = activeAbsDist >= activeReqBuffer;
 
           const activeRec = {
             id: `rec-${activeStartMs}`,
@@ -1140,9 +1131,9 @@
             fairProbPct: primaryCpLock.fairProbPct,
             spotAtTrigger: primaryCpLock.spotAtLock,
             strike: Number(activeStrike.toFixed(2)),
-            absDist: Number(activeAbsDist.toFixed(2)),
-            reqBuffer: activeReqBuffer,
-            hasSafeBuffer: activeHasSafeBuffer,
+            absDistAtLock: Number(activeAbsDist.toFixed(2)),
+            reqBufferAtLock: activeReqBuffer,
+            isSafeBuffer: activeSafeBuffer,
             status: 'PENDING',
             settlePrice: null,
             netDollars: 0,
@@ -1178,19 +1169,17 @@
             cdnaAtLock
           );
 
+          const reqBuffer = computeRequiredSafeBuffer(cdnaAtLock, state.lockAtSecRemaining, state.annualVol);
+          const absDist = Math.abs(cdnaAtLock - strike);
+          const isSafeBuffer = absDist >= reqBuffer;
+
           const side = probs.up >= probs.down ? 'UP' : 'DOWN';
           const fairProb = side === 'UP' ? probs.up : probs.down;
           const maxBidDollars = Math.min(9.50, Math.max(0.10, Number(((fairProb - 0.015) * 10).toFixed(2))));
 
-          const reqBuffer = computeRequiredSafeBuffer(cdnaAtLock, state.lockAtSecRemaining, state.annualVol);
-          const absDist = Math.abs(cdnaAtLock - strike);
-          const hasSafeBuffer = absDist >= reqBuffer;
-
           const settledUp = settlePrice >= strike;
           const hit = (side === 'UP' && settledUp) || (side === 'DOWN' && !settledUp);
-          const netDollars = hit
-            ? Number((10 - maxBidDollars).toFixed(2))
-            : Number((-maxBidDollars).toFixed(2));
+          const netDollars = hit ? Number((10 - maxBidDollars).toFixed(2)) : Number((-maxBidDollars).toFixed(2));
 
           rebuiltRecs.push({
             id: `audit-${wStartMs}`,
@@ -1198,14 +1187,14 @@
             windowLabel: `${formatDateShort(wStartMs)} ${formatTimeHHMM(wStartMs)}–${formatTimeHHMM(wEndSec * 1000)}`,
             timeLeftStr: formatCountdownShort(state.lockAtSecRemaining),
             side,
-            tag: `CDNA @ ${formatCountdownShort(state.lockAtSecRemaining)}`,
+            tag: `CDNA PROXY @ ${formatCountdownShort(state.lockAtSecRemaining)}`,
             maxBidDollars,
             fairProbPct: fairProb * 100,
             spotAtTrigger: Number(cdnaAtLock.toFixed(2)),
             strike: Number(strike.toFixed(2)),
-            absDist: Number(absDist.toFixed(2)),
-            reqBuffer,
-            hasSafeBuffer,
+            absDistAtLock: Number(absDist.toFixed(2)),
+            reqBufferAtLock: reqBuffer,
+            isSafeBuffer,
             status: hit ? 'HIT' : 'MISS',
             settlePrice: Number(settlePrice.toFixed(2)),
             netDollars,
@@ -1221,7 +1210,7 @@
       }
 
       // --- 15-Minute Clock, Real-Time Coinbase Streaming & Autonomous Lock Engine ---
-      function onCoinbaseTick(price, timestampMs = getEffectiveNowMs(), bidAskMid = null) {
+      function onCoinbaseTick(price, sourceLabel = 'COINBASE WS', timestampMs = getEffectiveNowMs(), bidAskMid = null) {
         if (!price || isNaN(price) || price <= 0) return;
 
         state.prevSpotPrice = state.spotPrice;
@@ -1283,7 +1272,7 @@
                   ? (bestBid + bestAsk) / 2
                   : livePx;
                 if (!isNaN(livePx) && livePx > 0) {
-                  onCoinbaseTick(livePx, getEffectiveNowMs(), mid);
+                  onCoinbaseTick(livePx, 'COINBASE WS', getEffectiveNowMs(), mid);
                 }
               }
             } catch (e) {
@@ -1319,7 +1308,7 @@
           const ask = parseFloat(data.ask);
           const mid = (!isNaN(bid) && !isNaN(ask) && bid > 0 && ask > 0) ? (bid + ask) / 2 : px;
           if (!isNaN(px) && px > 0) {
-            onCoinbaseTick(px, getEffectiveNowMs(), mid);
+            onCoinbaseTick(px, state.wsConnected ? 'COINBASE WS' : 'COINBASE REST', getEffectiveNowMs(), mid);
           }
         } catch (err) {
           // Will retry on next interval
@@ -1330,7 +1319,7 @@
         const base = state.spotPrice || 96500;
         const step = (Math.random() - 0.5) * 14;
         const nextPx = Number((base + step).toFixed(2));
-        onCoinbaseTick(nextPx, getEffectiveNowMs(), nextPx);
+        onCoinbaseTick(nextPx, 'SIMULATION', getEffectiveNowMs(), nextPx);
       }
 
       function syncWindowBoundaries(nowMs) {
@@ -1348,12 +1337,10 @@
             const hit = (lockedRec.side === 'UP' && settledUp) || (lockedRec.side === 'DOWN' && !settledUp);
             lockedRec.status = hit ? 'HIT' : 'MISS';
             lockedRec.settlePrice = Number(settlePrice.toFixed(2));
-            lockedRec.tag = `CDNA @ ${lockedRec.timeLeftStr}`;
-            lockedRec.netDollars = hit
-              ? Number((10 - lockedRec.maxBidDollars).toFixed(2))
-              : Number((-lockedRec.maxBidDollars).toFixed(2));
+            lockedRec.tag = `CDNA PROXY @ ${lockedRec.timeLeftStr}`;
+            lockedRec.netDollars = hit ? Number((10 - lockedRec.maxBidDollars).toFixed(2)) : Number((-lockedRec.maxBidDollars).toFixed(2));
             showToast(
-              `CDNA Settled (${formatUSD(lockedRec.settlePrice)}): ${lockedRec.side} -> ${lockedRec.status} (${formatSignedUSD(lockedRec.netDollars)})`,
+              `CDNA Settled (${formatUSD(lockedRec.settlePrice)}): ${lockedRec.side} -> ${lockedRec.status} (${formatSignedDollars(lockedRec.netDollars)})`,
               hit ? 'success' : 'danger'
             );
           }
@@ -1363,6 +1350,7 @@
             state.strikePrice = Number(settlePrice.toFixed(2));
             els.strikeInput.value = state.strikePrice.toFixed(2);
           }
+          state.lastCheckpointRenderSig = '';
           renderRecommendations();
         }
 
@@ -1374,7 +1362,7 @@
         if (!spot || !strike) return;
 
         if (!state.windowCheckpointLocks[state.windowStartMs]) {
-          state.windowCheckpointLocks[state.windowStartMs] = { 300: null, 180: null, 120: null };
+          state.windowCheckpointLocks[state.windowStartMs] = { 600: null, 300: null, 180: null, 120: null };
         }
 
         const evalPrice = cdnaIndex || spot;
@@ -1386,8 +1374,8 @@
         const reqBuffer = computeRequiredSafeBuffer(evalPrice, secRemaining, state.annualVol);
         const hasSafeBuffer = absDist >= reqBuffer;
 
-        // Snapshot all three checkpoint intervals (T-05:00, T-03:00, T-02:00)
-        [300, 180, 120].forEach((cpSec) => {
+        // Snapshot all four checkpoint intervals (T-10:00, T-05:00, T-03:00, T-02:00)
+        [600, 300, 180, 120].forEach((cpSec) => {
           if (!state.windowCheckpointLocks[state.windowStartMs][cpSec] && secRemaining <= cpSec && secRemaining > 0) {
             state.windowCheckpointLocks[state.windowStartMs][cpSec] = {
               secRemaining: cpSec,
@@ -1407,12 +1395,12 @@
         if (!existingLock && secRemaining <= state.lockAtSecRemaining && secRemaining > 0) {
           const cpSnap = state.windowCheckpointLocks[state.windowStartMs][state.lockAtSecRemaining];
           const lockSide = cpSnap ? cpSnap.side : side;
-          const lockMaxBidDollars = cpSnap ? cpSnap.maxBidDollars : maxBidDollars;
+          const lockMaxBid = cpSnap ? cpSnap.maxBidDollars : maxBidDollars;
           const lockFairPct = cpSnap ? cpSnap.fairProbPct : fairProb * 100;
           const lockCdna = cpSnap ? cpSnap.spotAtLock : Number(evalPrice.toFixed(2));
-          const lockReqBuffer = computeRequiredSafeBuffer(lockCdna, state.lockAtSecRemaining, state.annualVol);
           const lockAbsDist = Math.abs(lockCdna - strike);
-          const lockHasSafeBuffer = lockAbsDist >= lockReqBuffer;
+          const lockReqBuffer = computeRequiredSafeBuffer(lockCdna, state.lockAtSecRemaining, state.annualVol);
+          const lockSafeBuffer = lockAbsDist >= lockReqBuffer;
 
           const lockedObj = {
             id: `rec-${state.windowStartMs}`,
@@ -1421,13 +1409,13 @@
             timeLeftStr: formatCountdownShort(state.lockAtSecRemaining),
             side: lockSide,
             tag: `LOCKED @ ${formatCountdownShort(state.lockAtSecRemaining)}`,
-            maxBidDollars: lockMaxBidDollars,
+            maxBidDollars: lockMaxBid,
             fairProbPct: lockFairPct,
             spotAtTrigger: lockCdna,
             strike: Number(strike.toFixed(2)),
-            absDist: Number(lockAbsDist.toFixed(2)),
-            reqBuffer: lockReqBuffer,
-            hasSafeBuffer: lockHasSafeBuffer,
+            absDistAtLock: Number(lockAbsDist.toFixed(2)),
+            reqBufferAtLock: lockReqBuffer,
+            isSafeBuffer: lockSafeBuffer,
             status: 'PENDING',
             settlePrice: null,
             netDollars: 0,
@@ -1437,8 +1425,8 @@
           state.recommendations.unshift(lockedObj);
           renderRecommendations();
           showToast(
-            `Auto-Locked ${formatCountdownShort(state.lockAtSecRemaining)}: BUY ${lockSide} (Max Bid $${lockMaxBidDollars.toFixed(2)})`,
-            lockHasSafeBuffer ? 'info' : 'warn'
+            `Auto-Locked ${formatCountdownShort(state.lockAtSecRemaining)}: BUY ${lockSide} (Max Bid $${lockMaxBid.toFixed(2)}) [${lockSafeBuffer ? 'SAFE' : 'TIGHT'}]`,
+            lockSafeBuffer ? 'info' : 'warn'
           );
         }
 
@@ -1448,7 +1436,6 @@
         const displaySide = activeCall ? activeCall.side : side;
         const displayMaxBid = activeCall ? activeCall.maxBidDollars : maxBidDollars;
         const displayFairPct = activeCall ? activeCall.fairProbPct : fairProb * 100;
-        const displayFairDollars = (displayFairPct / 100) * 10;
         const isLocked = Boolean(activeCall);
 
         if (isLocked) {
@@ -1460,9 +1447,9 @@
             ? 'px-2 py-0.5 rounded-md text-[11px] font-mono font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
             : 'px-2 py-0.5 rounded-md text-[11px] font-mono font-bold uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/40';
           els.signalTag.textContent = `LOCKED CALL // BUY ${displaySide}`;
-          els.lockCountdownPill.textContent = `LOCKED AT ${formatCountdownShort(state.lockAtSecRemaining)} (SETTLE IN ${formatCountdown(secRemaining)})`;
+          els.lockCountdownPill.textContent = `LOCKED @ ${formatCountdownShort(state.lockAtSecRemaining)} (SETTLES ${formatCountdown(secRemaining)})`;
           els.signalHeadline.textContent = `Official Window Call Locked: BUY ${displaySide} (${displaySide === 'UP' ? 'YES' : 'NO'}) up to $${displayMaxBid.toFixed(2)} Limit`;
-          els.signalReason.textContent = `Locked at CDNA Index ${formatUSD(activeCall.spotAtTrigger)} vs Strike ${formatUSD(activeCall.strike)} (${displayFairPct.toFixed(1)}% probability). Holding until CDNA trimmed-midpoint settlement.`;
+          els.signalReason.textContent = `Locked at CDNA Index ${formatUSD(activeCall.spotAtTrigger)} vs Strike ${formatUSD(activeCall.strike)} (${displayFairPct.toFixed(1)}% probability • ${activeCall.isSafeBuffer ? 'SAFE BUFFER' : 'TIGHT BUFFER'}).`;
           els.maxMakerBid.className = isUp
             ? 'font-mono text-xl font-bold text-emerald-400 tabular-nums'
             : 'font-mono text-xl font-bold text-rose-400 tabular-nums';
@@ -1472,15 +1459,16 @@
           els.signalTag.className = 'px-2 py-0.5 rounded-md text-[11px] font-mono font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30';
           els.signalTag.textContent = `LIVE PREVIEW // LEAN ${displaySide}`;
           els.lockCountdownPill.textContent = `LOCKS AT ${formatCountdownShort(state.lockAtSecRemaining)} (IN ${formatCountdown(secUntilLock)})`;
-          els.signalHeadline.textContent = `Current Lean: BUY ${displaySide} (${displayFairPct.toFixed(1)}%) — Locks Automatically in ${formatCountdown(secUntilLock)}`;
+          els.signalHeadline.textContent = `Current Lean: BUY ${displaySide} (${displayFairPct.toFixed(1)}%) — Locks in ${formatCountdown(secUntilLock)}`;
           els.signalReason.textContent = hasSafeBuffer
-            ? `CDNA Index holds a $${absDist.toFixed(2)} cushion ${dist >= 0 ? 'above' : 'below'} strike (exceeds $${reqBuffer.toFixed(2)} dynamic buffer). Official lock executes at ${formatCountdownShort(state.lockAtSecRemaining)}.`
-            : `CDNA Index is within $${absDist.toFixed(2)} of strike (below $${reqBuffer.toFixed(2)} dynamic buffer). Wait for official ${formatCountdownShort(state.lockAtSecRemaining)} lock before committing size.`;
+            ? `CDNA Index holds a $${absDist.toFixed(2)} cushion ${dist >= 0 ? 'above' : 'below'} strike (exceeds $${reqBuffer.toFixed(2)} dynamic Safe Buffer). Auto-locks at ${formatCountdownShort(state.lockAtSecRemaining)}.`
+            : `CDNA Index is within $${absDist.toFixed(2)} of strike (below $${reqBuffer.toFixed(2)} dynamic 0.75σ + $10 Safe Buffer). Wait for ${formatCountdownShort(state.lockAtSecRemaining)} lock.`;
           els.maxMakerBid.className = 'font-mono text-xl font-bold text-amber-300 tabular-nums';
         }
 
+        const fairDollarVal = ((displayFairPct / 100) * 10).toFixed(2);
         els.maxMakerBid.textContent = `$${displayMaxBid.toFixed(2)}`;
-        els.signalEvBadge.textContent = `Fair Value: $${displayFairDollars.toFixed(2)} • $10 Max`;
+        els.signalEvBadge.textContent = `Fair Value: $${fairDollarVal} • $10.00 Max`;
 
         const shortCallText = isLocked
           ? `LOCKED: BUY ${displaySide} @ ≤$${displayMaxBid.toFixed(2)}`
@@ -1489,13 +1477,14 @@
         els.kpiActiveLockTag.textContent = isLocked ? 'LOCKED' : 'PREVIEW';
         els.kpiActiveCallMain.textContent = `BUY ${displaySide} @ ≤$${displayMaxBid.toFixed(2)}`;
         els.kpiActiveCallSub.textContent = isLocked
-          ? `Locked @ ${formatUSD(activeCall.spotAtTrigger)} • CDNA Settles ${formatCountdown(secRemaining)}`
+          ? `Locked @ ${formatUSD(activeCall.spotAtTrigger)} • Settles ${formatCountdown(secRemaining)}`
           : `Auto-locks at ${formatCountdownShort(state.lockAtSecRemaining)} (${displayFairPct.toFixed(1)}% prob)`;
       }
 
       function renderCheckpointLocksTable(secRemaining) {
         if (!els.checkpointLocksTbody) return;
         const checkpoints = [
+          { sec: 600, label: 'T-10:00' },
           { sec: 300, label: 'T-05:00' },
           { sec: 180, label: 'T-03:00' },
           { sec: 120, label: 'T-02:00' }
@@ -1528,23 +1517,23 @@
                 : 'bg-rose-500/20 text-rose-300 border-rose-500/40';
               return `
                 <tr class="${isPrimary ? 'bg-sky-500/5' : ''}">
-                  <td class="py-2 px-1.5 font-semibold text-slate-200 whitespace-nowrap">
+                  <td class="py-1.5 px-1.5 font-semibold text-slate-200 whitespace-nowrap">
                     ${cp.label}${primaryTag}
                   </td>
-                  <td class="py-2 px-1.5 whitespace-nowrap">
+                  <td class="py-1.5 px-1.5 whitespace-nowrap">
                     <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
                       ${snap.lockedAtLabel}
                     </span>
                   </td>
-                  <td class="py-2 px-1.5 whitespace-nowrap">
+                  <td class="py-1.5 px-1.5 whitespace-nowrap">
                     <span class="px-1.5 py-0.5 rounded font-bold text-[10px] border ${sideBadge}">
                       ${snap.side}
                     </span>
                   </td>
-                  <td class="py-2 px-1.5 text-slate-200 whitespace-nowrap">
+                  <td class="py-1.5 px-1.5 text-slate-200 whitespace-nowrap">
                     ${formatUSD(snap.spotAtLock)}
                   </td>
-                  <td class="py-2 px-1.5 text-right text-slate-200 whitespace-nowrap">
+                  <td class="py-1.5 px-1.5 text-right text-slate-200 whitespace-nowrap">
                     ${snap.fairProbPct.toFixed(0)}% <span class="${isUp ? 'text-emerald-400' : 'text-rose-400'} font-bold">≤$${snap.maxBidDollars.toFixed(2)}</span>
                   </td>
                 </tr>
@@ -1554,21 +1543,21 @@
             const secUntil = Math.max(0, Math.ceil(secRemaining - cp.sec));
             return `
               <tr class="${isPrimary ? 'bg-sky-500/5' : ''}">
-                <td class="py-2 px-1.5 font-semibold text-slate-300 whitespace-nowrap">
+                <td class="py-1.5 px-1.5 font-semibold text-slate-300 whitespace-nowrap">
                   ${cp.label}${primaryTag}
                 </td>
-                <td class="py-2 px-1.5 whitespace-nowrap">
+                <td class="py-1.5 px-1.5 whitespace-nowrap">
                   <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/25">
                     In ${formatCountdown(secUntil)}
                   </span>
                 </td>
-                <td class="py-2 px-1.5 text-slate-500 whitespace-nowrap">
+                <td class="py-1.5 px-1.5 text-slate-500 whitespace-nowrap">
                   --
                 </td>
-                <td class="py-2 px-1.5 text-slate-500 whitespace-nowrap">
+                <td class="py-1.5 px-1.5 text-slate-500 whitespace-nowrap">
                   --
                 </td>
-                <td class="py-2 px-1.5 text-right text-slate-500 whitespace-nowrap">
+                <td class="py-1.5 px-1.5 text-right text-slate-500 whitespace-nowrap">
                   --
                 </td>
               </tr>
@@ -1582,10 +1571,10 @@
         if (!els.recWindowStatus) return;
         if (activeCall) {
           const sideColor = activeCall.side === 'UP' ? 'text-emerald-400' : 'text-rose-400';
-          const bufferNote = activeCall.hasSafeBuffer === false ? ' [TIGHT BUFFER]' : ' [SAFE BUFFER]';
+          const bufTag = activeCall.isSafeBuffer ? 'SAFE BUFFER' : 'TIGHT BUFFER';
           els.recWindowStatus.innerHTML = `
             <span class="text-slate-400 font-medium">Current Window (${activeCall.windowLabel}):</span>
-            <span class="font-mono font-bold ${sideColor}">LOCKED BUY ${activeCall.side} @ ≤$${activeCall.maxBidDollars.toFixed(2)} (${activeCall.fairProbPct.toFixed(1)}% prob)${bufferNote} — PENDING CDNA SETTLEMENT</span>
+            <span class="font-mono font-bold ${sideColor}">LOCKED BUY ${activeCall.side} @ ≤$${activeCall.maxBidDollars.toFixed(2)} (${activeCall.fairProbPct.toFixed(1)}% • ${bufTag}) — PENDING SETTLEMENT</span>
           `;
         } else {
           els.recWindowStatus.innerHTML = `
@@ -1605,26 +1594,26 @@
           return r.windowStartMs >= bounds.startMs && r.windowStartMs < bounds.endMs;
         });
 
-        const tightCount = rangeRecs.filter((r) => r.hasSafeBuffer === false).length;
-        if (els.skippedTightBadge) {
-          els.skippedTightBadge.textContent = `${tightCount} tight ${state.safeBufferOnly ? 'skipped' : 'shown'}`;
-        }
+        const skippedTightCount = rangeRecs.filter(
+          (r) => (r.status === 'HIT' || r.status === 'MISS') && r.isSafeBuffer === false
+        ).length;
+        els.skippedTightBadge.textContent = `${skippedTightCount} tight skipped`;
 
-        const safeScopedRecs = state.safeBufferOnly
-          ? rangeRecs.filter((r) => r.hasSafeBuffer !== false)
+        const bufferScopedRecs = state.safeBufferOnly
+          ? rangeRecs.filter((r) => r.status === 'PENDING' || r.isSafeBuffer !== false)
           : rangeRecs;
 
-        const gradedDirectional = safeScopedRecs
-          .filter((r) => r.status === 'HIT' || r.status === 'MISS')
-          .sort((a, b) => b.windowStartMs - a.windowStartMs);
+        const gradedDirectional = bufferScopedRecs.filter(
+          (r) => r.status === 'HIT' || r.status === 'MISS'
+        );
         const hits = gradedDirectional.filter((r) => r.status === 'HIT').length;
         const totalGraded = gradedDirectional.length;
         const winRateNum = totalGraded > 0 ? (hits / totalGraded) * 100 : 0;
         const winRate = totalGraded > 0 ? winRateNum.toFixed(1) : '--';
         const netDollarsTotal = gradedDirectional.reduce((acc, r) => acc + r.netDollars, 0);
-        const avgEdge = totalGraded > 0 ? netDollarsTotal / totalGraded : 0;
+        const avgEdgeDollars = totalGraded > 0 ? netDollarsTotal / totalGraded : 0;
 
-        // Compute current consecutive win/loss streak (from most recent settled window) & best win streak
+        // Calculate Current Streak (most recent consecutive HITs or MISSes) and Best Win Streak
         let currentStreakCount = 0;
         let currentStreakType = null;
         if (gradedDirectional.length > 0) {
@@ -1649,50 +1638,42 @@
           }
         }
 
-        const streakLabel = currentStreakCount > 0
-          ? `${currentStreakCount}${currentStreakType === 'HIT' ? 'W' : 'L'}`
-          : '--';
-
         const upGraded = gradedDirectional.filter((r) => r.side === 'UP');
         const upHits = upGraded.filter((r) => r.status === 'HIT').length;
         const downGraded = gradedDirectional.filter((r) => r.side === 'DOWN');
         const downHits = downGraded.filter((r) => r.status === 'HIT').length;
 
-        els.kpiTimeframeLabel.textContent = state.safeBufferOnly ? `${shortRangeTag} • SAFE` : `${shortRangeTag} • ALL`;
+        els.kpiTimeframeLabel.textContent = `${shortRangeTag} • ${state.safeBufferOnly ? 'SAFE' : 'ALL'}`;
         els.kpiHitRateVal.textContent = `${winRate}%`;
         els.kpiHitCountVal.textContent = `(${hits} / ${totalGraded})`;
         els.kpiHitBar.style.width = `${Math.min(100, Math.max(0, winRateNum))}%`;
 
-        if (els.kpiCurrentStreak) {
-          els.kpiCurrentStreak.textContent = streakLabel;
-          els.kpiCurrentStreak.className = currentStreakCount === 0
-            ? 'font-mono text-2xl font-bold text-slate-200 tabular-nums'
-            : currentStreakType === 'HIT'
-              ? 'font-mono text-2xl font-bold text-emerald-400 tabular-nums'
-              : 'font-mono text-2xl font-bold text-rose-400 tabular-nums';
-        }
-        if (els.kpiCurrentStreakSub) {
-          els.kpiCurrentStreakSub.textContent = currentStreakCount === 0
-            ? 'No settled windows'
-            : currentStreakType === 'HIT'
-              ? 'Winning streak'
-              : 'Losing streak';
-          els.kpiCurrentStreakSub.className = currentStreakCount === 0
-            ? 'font-mono font-semibold text-slate-400'
-            : currentStreakType === 'HIT'
-              ? 'font-mono font-semibold text-emerald-400'
-              : 'font-mono font-semibold text-rose-400';
-        }
-        if (els.kpiBestStreak) {
-          els.kpiBestStreak.textContent = totalGraded > 0 ? `${bestWinStreak}W` : '--';
-        }
-        if (els.kpiBestStreakSub) {
-          els.kpiBestStreakSub.textContent = bounds.label;
+        if (currentStreakCount > 0 && currentStreakType) {
+          const isWinStreak = currentStreakType === 'HIT';
+          const streakText = `${currentStreakCount}${isWinStreak ? 'W' : 'L'}`;
+          els.kpiCurrentStreak.textContent = streakText;
+          els.kpiCurrentStreak.className = `font-mono text-2xl font-bold tabular-nums ${isWinStreak ? 'text-emerald-400' : 'text-rose-400'}`;
+          els.kpiCurrentStreakSub.textContent = isWinStreak ? 'Winning streak active' : 'Losing streak active';
+          els.kpiCurrentStreakSub.className = `font-mono font-semibold ${isWinStreak ? 'text-emerald-300' : 'text-rose-300'}`;
+          els.recCurrentStreak.textContent = `Streak: ${streakText}`;
+          els.recCurrentStreak.className = isWinStreak
+            ? 'px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 tabular-nums'
+            : 'px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30 tabular-nums';
+        } else {
+          els.kpiCurrentStreak.textContent = '--';
+          els.kpiCurrentStreak.className = 'font-mono text-2xl font-bold text-slate-200 tabular-nums';
+          els.kpiCurrentStreakSub.textContent = 'Awaiting settlement';
+          els.kpiCurrentStreakSub.className = 'font-mono font-semibold text-slate-300';
+          els.recCurrentStreak.textContent = 'Streak: --';
+          els.recCurrentStreak.className = 'px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-slate-800 text-slate-300 border border-slate-700 tabular-nums';
         }
 
-        els.kpiNetCentsVal.textContent = formatSignedUSD(netDollarsTotal);
+        els.kpiBestStreak.textContent = totalGraded > 0 ? `${bestWinStreak}W` : '--';
+        els.kpiBestStreakSub.textContent = totalGraded > 0 ? `${bounds.label} peak` : 'Selected range';
+
+        els.kpiNetCentsVal.textContent = formatSignedDollars(netDollarsTotal);
         els.kpiNetCentsVal.className = `font-mono text-2xl font-bold tabular-nums ${netDollarsTotal >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
-        els.kpiAvgEdgeVal.textContent = `(${formatSignedUSD(avgEdge)} / trade)`;
+        els.kpiAvgEdgeVal.textContent = `(${formatSignedDollars(avgEdgeDollars)} / trade)`;
         els.kpiUnitPnl.textContent = '$10.00';
 
         const upPct = upGraded.length > 0 ? ((upHits / upGraded.length) * 100).toFixed(0) : '--';
@@ -1701,18 +1682,10 @@
         els.kpiDownAcc.textContent = `${downPct}% (${downHits}/${downGraded.length})`;
 
         els.recHitRate.textContent = `Hit Rate: ${winRate}% (${hits}/${totalGraded})`;
-        els.recNetCents.textContent = `Net: ${formatSignedUSD(netDollarsTotal)}`;
-        if (els.recCurrentStreak) {
-          els.recCurrentStreak.textContent = `Streak: ${streakLabel}`;
-          els.recCurrentStreak.className = currentStreakCount === 0
-            ? 'px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-slate-800 text-slate-300 border border-slate-700 tabular-nums'
-            : currentStreakType === 'HIT'
-              ? 'px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 tabular-nums'
-              : 'px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30 tabular-nums';
-        }
+        els.recNetCents.textContent = `Net: ${formatSignedDollars(netDollarsTotal)}`;
         els.tabTrackerBadge.textContent = `${shortRangeTag}: ${winRate}%`;
 
-        const filteredList = safeScopedRecs.filter((r) => {
+        const filteredList = bufferScopedRecs.filter((r) => {
           if (state.outcomeFilter === 'HIT') return r.status === 'HIT';
           if (state.outcomeFilter === 'MISS') return r.status === 'MISS';
           if (state.outcomeFilter === 'UP') return r.side === 'UP';
@@ -1724,7 +1697,7 @@
           els.recPaginationBar.classList.add('hidden');
           els.recTrackerList.innerHTML = `
             <div class="text-center py-8 text-slate-400 border border-dashed border-slate-800 rounded-xl">
-              No windows matched <span class="font-mono text-sky-300">${bounds.label}</span> (${state.outcomeFilter}${state.safeBufferOnly ? ', Safe Buffer Only' : ''}) yet.
+              No windows matched <span class="font-mono text-sky-300">${bounds.label}</span> (${state.outcomeFilter}${state.safeBufferOnly ? ' • Safe Buffer Only' : ''}) yet.
             </div>
           `;
           return;
@@ -1745,12 +1718,9 @@
               ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
               : 'bg-rose-500/15 text-rose-300 border-rose-500/30';
 
-            const isSafe = item.hasSafeBuffer !== false;
-            const cushionVal = typeof item.absDist === 'number' ? item.absDist : Math.abs(item.spotAtTrigger - item.strike);
-            const reqVal = typeof item.reqBuffer === 'number' ? item.reqBuffer : 20;
-            const bufferBadge = isSafe
-              ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-emerald-500/10 text-emerald-300 border border-emerald-500/25" title="Cleared dynamic Safe Buffer ($${cushionVal.toFixed(2)} >= $${reqVal.toFixed(2)})">SAFE +$${cushionVal.toFixed(0)}</span>`
-              : `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/25" title="Tight buffer ($${cushionVal.toFixed(2)} < $${reqVal.toFixed(2)} required)">TIGHT $${cushionVal.toFixed(0)}/$${reqVal.toFixed(0)}</span>`;
+            const bufferBadge = item.isSafeBuffer !== false
+              ? '<span class="px-1.5 py-0.5 rounded font-mono text-[10px] font-semibold bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">SAFE</span>'
+              : '<span class="px-1.5 py-0.5 rounded font-mono text-[10px] font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/25">TIGHT</span>';
 
             let statusBadge = 'bg-amber-500/15 text-amber-300 border-amber-500/30';
             let statusText = 'PENDING';
@@ -1759,16 +1729,20 @@
             if (item.status === 'HIT') {
               statusBadge = 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
               statusText = 'HIT';
-              pnlText = formatSignedUSD(item.netDollars);
+              pnlText = formatSignedDollars(item.netDollars);
             } else if (item.status === 'MISS') {
               statusBadge = 'bg-rose-500/20 text-rose-300 border-rose-500/40';
               statusText = 'MISS';
-              pnlText = formatSignedUSD(item.netDollars);
+              pnlText = formatSignedDollars(item.netDollars);
             }
 
             const settleLabel = item.settlePrice
               ? `CDNA Close: ${formatUSD(item.settlePrice)}`
               : 'Awaiting CDNA Close';
+
+            const cushionDetail = (typeof item.absDistAtLock === 'number' && typeof item.reqBufferAtLock === 'number')
+              ? ` • Cushion: $${item.absDistAtLock.toFixed(2)} / $${item.reqBufferAtLock.toFixed(2)}`
+              : '';
 
             return `
               <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-900/80 border border-slate-800/90 hover:border-slate-700 transition">
@@ -1780,7 +1754,7 @@
                   <div>
                     <div class="font-mono font-semibold text-slate-200">${item.windowLabel} <span class="text-[10px] text-slate-400">(${item.tag})</span></div>
                     <div class="text-[11px] font-mono text-slate-400">
-                      CDNA @ Lock: ${formatUSD(item.spotAtTrigger)} • Strike: ${formatUSD(item.strike)} • Max Bid: ≤$${item.maxBidDollars.toFixed(2)} (${item.fairProbPct.toFixed(1)}%)
+                      CDNA @ Lock: ${formatUSD(item.spotAtTrigger)} • Strike: ${formatUSD(item.strike)} • Max Bid: ≤$${item.maxBidDollars.toFixed(2)} (${item.fairProbPct.toFixed(1)}%)${cushionDetail}
                     </div>
                   </div>
                 </div>
@@ -1824,7 +1798,6 @@
         const strike = state.strikePrice;
         const cdnaIndex = getCdnaIndexValue();
 
-        // Header Window Clock & Phase Pill
         els.windowRange.textContent = `${formatTimeHHMM(state.windowStartMs)} – ${formatTimeHHMM(state.windowEndMs)}`;
         els.countdownTimer.textContent = formatCountdown(secRemaining);
 
@@ -1839,7 +1812,6 @@
           els.phasePill.className = 'px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/30';
         }
 
-        // KPI 1: Actual Coinbase BTC/USD & CDNA Index Proxy
         const tps = state.tickTimestamps.length;
         els.exchangeCountText.textContent = state.isSimulated ? 'Simulated' : `Coinbase (${tps}/s)`;
         els.liveTickAge.textContent = state.isSimulated ? 'SIM' : (state.wsConnected ? 'WS STREAM' : 'REST');
@@ -1856,7 +1828,6 @@
           els.cdnaIndexVal.textContent = formatUSD(cdnaIndex);
         }
 
-        // KPI 3 & 4: Strike Distance, Dynamic Buffer & Fair Probabilities
         const evalPrice = cdnaIndex || spot;
         const probs = computeFairProbabilities(spot, strike, secRemaining, state.annualVol, cdnaIndex);
         els.volDisplay.textContent = `σ: ${Math.round(state.annualVol * 100)}%`;
@@ -1947,7 +1918,6 @@
         const xOf = (tMs) => padLeft + ((tMs - winStart) / winDuration) * plotW;
         const yOf = (price) => padTop + (1 - (price - minP) / rangeP) * plotH;
 
-        // Shade Final 25-Second CDNA Trimmed Midpoint Zone
         const zoneCdnaStart = winEnd - 25000;
         const xZoneCdna = xOf(zoneCdnaStart);
         ctx.fillStyle = 'rgba(245, 158, 11, 0.12)';
@@ -1964,7 +1934,6 @@
         ctx.font = '10px "JetBrains Mono", monospace';
         ctx.fillText('CDNA', Math.min(xZoneCdna - 26, padLeft + plotW - 30), padTop + 11);
 
-        // Horizontal Grid & Y-Axis Labels
         ctx.strokeStyle = 'rgba(30, 41, 59, 0.65)';
         ctx.lineWidth = 1;
         for (let g = 0; g <= 4; g++) {
@@ -1980,7 +1949,6 @@
           ctx.fillText('$' + val.toFixed(0), padLeft + plotW + 6, y + 3);
         }
 
-        // Dashed Strike Target Line
         const yStrike = yOf(strike);
         ctx.strokeStyle = '#94a3b8';
         ctx.lineWidth = 1.25;
@@ -1995,7 +1963,6 @@
         ctx.font = 'bold 10px "JetBrains Mono", monospace';
         ctx.fillText('$' + strike.toFixed(2), padLeft + plotW + 6, yStrike + 3);
 
-        // Future 1σ Volatility Cone from current CDNA Index to expiration
         const xNow = Math.min(padLeft + plotW, Math.max(padLeft, xOf(nowMs)));
         const yNow = yOf(cdna);
         const yUpperEnd = yOf(cdna + probs.sigmaDollars);
@@ -2009,7 +1976,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // Plot Spot & CDNA Trimmed Index Trajectory Lines
         if (pts.length > 0) {
           ctx.strokeStyle = '#38bdf8';
           ctx.lineWidth = 1.85;
@@ -2039,7 +2005,6 @@
           ctx.fill();
         }
 
-        // X-Axis Time Markers (:00, :05, :10, :15)
         ctx.fillStyle = '#64748b';
         ctx.font = '10px "JetBrains Mono", monospace';
         for (let m = 0; m <= 15; m += 5) {
@@ -2081,7 +2046,6 @@
         els.tabTerminalBtn.addEventListener('click', () => switchTab('terminal'));
         els.tabTrackerBtn.addEventListener('click', () => switchTab('tracker'));
 
-        // Editable Strike Target Input
         els.strikeInput.addEventListener('input', (e) => {
           const val = parseFloat(e.target.value);
           if (!isNaN(val) && val > 0) {
@@ -2091,18 +2055,15 @@
           }
         });
 
-        // Volatility Slider
         els.volSlider.addEventListener('input', (e) => {
           const pct = parseInt(e.target.value, 10);
           if (!isNaN(pct)) {
             state.annualVol = pct / 100;
             els.volSliderVal.textContent = `${pct}%`;
-            reconstructWindowsFromCandles();
             scheduleRealtimeRender();
           }
         });
 
-        // Simulation Stress-Test Controls
         els.toggleModeBtn.addEventListener('click', () => {
           state.isSimulated = !state.isSimulated;
           if (state.isSimulated) {
@@ -2122,13 +2083,13 @@
         els.simPumpBtn.addEventListener('click', () => {
           const base = state.spotPrice || 96500;
           const next = Number((base + 45).toFixed(2));
-          onCoinbaseTick(next, getEffectiveNowMs(), next);
+          onCoinbaseTick(next, state.isSimulated ? 'SIMULATION' : 'COINBASE WS', getEffectiveNowMs(), next);
         });
 
         els.simDumpBtn.addEventListener('click', () => {
           const base = state.spotPrice || 96500;
           const next = Number((base - 45).toFixed(2));
-          onCoinbaseTick(next, getEffectiveNowMs(), next);
+          onCoinbaseTick(next, state.isSimulated ? 'SIMULATION' : 'COINBASE WS', getEffectiveNowMs(), next);
         });
 
         els.simLateBtn.addEventListener('click', () => {
@@ -2141,7 +2102,6 @@
           scheduleRealtimeRender();
         });
 
-        // Historical Timeframe Filter Pills (Today / Yesterday / This Week / This Month)
         document.querySelectorAll('.range-filter-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
             const range = btn.getAttribute('data-range');
@@ -2160,23 +2120,21 @@
           });
         });
 
-        if (els.safeBufferOnlyBtn) {
-          els.safeBufferOnlyBtn.addEventListener('click', () => {
-            state.safeBufferOnly = !state.safeBufferOnly;
-            state.visibleLimit = 100;
-            els.safeBufferOnlyBtn.setAttribute('aria-pressed', String(state.safeBufferOnly));
-            if (state.safeBufferOnly) {
-              els.safeBufferOnlyBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition flex items-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
-              els.safeBufferDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
-              els.safeBufferBtnLabel.textContent = 'Safe Buffer Only: ON';
-            } else {
-              els.safeBufferOnlyBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition flex items-center gap-1.5 bg-slate-800/80 text-slate-300 hover:bg-slate-700/80 border border-slate-700';
-              els.safeBufferDot.className = 'w-1.5 h-1.5 rounded-full bg-slate-500';
-              els.safeBufferBtnLabel.textContent = 'Safe Buffer Only: OFF';
-            }
-            renderRecommendations();
-          });
-        }
+        els.safeBufferOnlyBtn.addEventListener('click', () => {
+          state.safeBufferOnly = !state.safeBufferOnly;
+          state.visibleLimit = 100;
+          els.safeBufferOnlyBtn.setAttribute('aria-pressed', String(state.safeBufferOnly));
+          if (state.safeBufferOnly) {
+            els.safeBufferOnlyBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition flex items-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+            els.safeBufferDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+            els.safeBufferBtnLabel.textContent = 'Safe Buffer Only: ON';
+          } else {
+            els.safeBufferOnlyBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition flex items-center gap-1.5 bg-slate-800/80 text-slate-300 hover:bg-slate-700/80 border border-slate-700';
+            els.safeBufferDot.className = 'w-1.5 h-1.5 rounded-full bg-slate-500';
+            els.safeBufferBtnLabel.textContent = 'Safe Buffer Only: OFF';
+          }
+          renderRecommendations();
+        });
 
         els.outcomeFilterSelect.addEventListener('change', (e) => {
           state.outcomeFilter = e.target.value;
@@ -2193,6 +2151,7 @@
           const sec = parseInt(e.target.value, 10);
           if (!isNaN(sec) && sec > 0) {
             state.lockAtSecRemaining = sec;
+            state.lastCheckpointRenderSig = '';
             const bounds = getRangeBounds(state.selectedRange, getEffectiveNowMs());
             showToast(`Fixed lock schedule set to ${formatCountdownShort(sec)} — re-auditing ${bounds.label}.`, 'info');
             reconstructWindowsFromCandles();
@@ -2209,7 +2168,6 @@
           showToast(`Re-auditing ${bounds.label} CDNA settlement outcomes.`, 'info');
         });
 
-        // CDNA Settlement & 24/7 Modal
         els.ghGuideBtn.addEventListener('click', () => {
           els.ghGuideModal.classList.remove('hidden');
           els.ghGuideModal.classList.add('flex');
