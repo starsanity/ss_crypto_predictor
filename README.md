@@ -1,61 +1,67 @@
-# Crypto Prediction Analyst (v1.0)
+# Crypto Prediction Analyst (`CDNA-15M v1.1`)
 
-**CDNA-15M Quantitative Prediction & Settlement Terminal** — A zero-backend, real-time web application built to analyze, track, and audit 15-minute binary Bitcoin (`BTC/USD`) prediction market contracts settled via **Crypto.com | Derivatives North America (CDNA)**.
+A zero-backend, single-file quantitative prediction terminal and 24/7 historical audit tracker for **15-minute binary crypto event contracts** (`$10.00` max payout) across **BTC, ETH, SOL, XRP, and DOGE**.
 
----
-
-## Key Features
-
-* **Real-Time Coinbase `BTC/USD` Streaming:** Connects directly to Coinbase's public WebSocket feed (`wss://ws-feed.exchange.coinbase.com`) for sub-second trade and best-bid/ask midpoint updates, backed by an automatic uncached REST fallback.
-* **CDNA Trimmed-Midpoint Index Engine:** Models CDNA's index calculation methodology by maintaining a rolling 25-quote bid/ask midpoint buffer, trimming the top 20% and bottom 20% outliers, and averaging the middle 60% in real time.
-* **Dynamic Volatility-Scaled Safe Buffer ($0.75\sigma + \$10$):** Continuously calculates the minimum dollar separation from the strike needed to absorb remaining price volatility ($0.75\sigma$) plus exchange-to-index spread padding ($\$10$ standard, scaling down proportionally inside CDNA's final 25-second zone).
-* **CDNA-Adjusted Binary Probability & Trajectory Chart:** Computes fair `UP (YES)` and `DOWN (NO)` settlement probabilities with variance compression inside the final 25 seconds, rendered alongside a live 15-minute trajectory chart and $1\sigma$ volatility cone.
-* **Multi-Interval Checkpoint Locks (`T-05:00`, `T-03:00`, `T-02:00`):** Displays a live side-by-side checkpoint table that automatically snapshots the locked call (`UP` / `DOWN`), CDNA index value, fair probability, and maximum limit bid at 5 minutes, 3 minutes, and 2 minutes remaining.
-* **24/7 Zero-Backend Autonomous Recommendation Tracker:**
-  * Works even when your browser tab was closed—reconstructing and grading past 15-minute windows (`HIT` / `MISS`) from official Coinbase historical candles whenever you open the page.
-  * Supports calendar timeframe filtering across **Today**, **Yesterday**, **This Week**, and **This Month**.
-  * Includes a **Safe Buffer Only** toggle to automatically skip coin-flip entries that fail the dynamic $0.75\sigma + \$10$ cushion at lock time.
-* **Interactive Stress-Test & Simulation Controls:** Test how probabilities and buffers react to sudden market moves (`+$45 Spike`, `-$45 Drop`), jump directly to `T-03:05` (`Jump to Final 3m`), or adjust implied annual volatility ($\sigma$).
+Built to model **Crypto.com | Derivatives North America (CDNA)** trimmed-midpoint settlement mechanics alongside **Kalshi** 15-minute target strikes and **Coinbase** real-time WebSocket market data—ready to host directly on **GitHub Pages**.
 
 ---
 
-## Deploying to GitHub Pages
+## Key Features (v1.1)
 
-This application is self-contained in a single HTML file with no build step, server, or API keys required.
-
-1. **Create a GitHub Repository:**
-   * Go to [GitHub](https://github.com) and create a new repository (e.g., `crypto-prediction-analyst`).
-2. **Rename & Upload the File:**
-   * Rename `btc_15m_predictor.html` to **`index.html`**.
-   * Upload `index.html` and this `README.md` to the root of your repository (via the GitHub web uploader or `git push`).
-3. **Enable GitHub Pages:**
-   * Open your repository on GitHub and navigate to **Settings** $\rightarrow$ **Pages**.
-   * Under **Build and deployment**, set **Source** to **Deploy from a branch**.
-   * Select your **`main`** branch and **`/ (root)`** folder, then click **Save**.
-4. **Launch:**
-   * Wait ~30–60 seconds for GitHub Pages to build, then open your live URL at `https://<your-username>.github.io/<your-repo-name>/`.
+* **5-Asset Live Streaming (`BTC`, `ETH`, `SOL`, `XRP`, `DOGE`):** Subscribes simultaneously to Coinbase Exchange WebSocket (`ticker` + `heartbeat` channels with a `3.2s` watchdog reconnect and `150ms` throttled `requestAnimationFrame` rendering) and REST fallback feeds (`BTC-USD`, `ETH-USD`, `SOL-USD`, `XRP-USD`, `DOGE-USD`) with automatic decimal precision (`2` decimals for BTC/ETH/SOL, `4` for XRP, `5` for DOGE).
+* **CDNA 20% Trimmed-Midpoint Settlement Engine:** Maintains a rolling 25-quote bid/ask midpoint buffer per asset, trimming the top 20% (5 highest) and bottom 20% (5 lowest) quotes and averaging the middle 15 midpoints to mirror CDNA's official Expiration Value methodology.
+* **Kalshi 15m `floor_strike` Auto-Sync & Manual Override Lock:** Automatically pulls each quarter-hour contract's official `floor_strike` from Kalshi's public markets API (`KXBTC15M`, `KXETH15M`, `KXSOL15M`, `KXXRP15M`, `KXDOGE15M`) with seamless fallback to Coinbase's 15m open (`COINBASE PROXY`), while protecting any custom strike you type (`MANUAL LOCK`) until you click **Auto-Sync**.
+* **Auto-Calibrated Realized Volatility ($\sigma$) Across All Coins:** Continuously computes trailing **1-hour (1m bars)** and **24-hour (5m bars)** annualized log-return volatility (`60% 1h + 40% 24h` regime blend) independently for BTC, ETH, SOL, XRP, and DOGE—automatically widening or tightening each asset's $1\sigma$ trajectory cone and Safe Buffer, with an **`AUTO / MANUAL`** toggle for instant slider overrides.
+* **Basis-Point Scaled Safe Buffer ($0.75\sigma + \text{bps}$):** Scales required strike separation dynamically across different asset price levels using $0.75\sigma$ plus `2–4 bps` of index-spread padding (`2 bps` for BTC/ETH, `3 bps` for SOL/XRP, `4 bps` for DOGE).
+* **4-Interval Multi-Checkpoint Locks (`T-10:00`, `T-05:00`, `T-03:00`, `T-02:00`):** Snapshots directional calls (`BUY UP` / `BUY DOWN`), locked CDNA index values, fair binary probabilities, and maximum `$10.00`-contract limit bids across four checkpoints per window, flagging tight-buffer calls as `SKIPPED` when **Safe Buffer Only** is enabled.
+* **Autonomous Recommendation Tracker & Equity Curve:**
+  * Reconstructs and grades completed 15-minute windows across **Today**, **Yesterday**, **This Week**, and **This Month** for any individual coin or **All 5 Coins** combined.
+  * **6 KPI Cards:** **Window Hit Rate**, **Current Streak**, **Best Win Streak**, **Cumulative Net Edge** (`$10.00` payout scale), **Directional Accuracy (`UP` vs. `DOWN`)**, and **Active Call**.
+  * **Dual-Mode Performance Chart:** Toggle between the **Cumulative P&L Equity Curve** (window-by-window running dollar balance with peak drawdown tracking) and **Gross Won vs. Amount Lost** by historical range.
 
 ---
 
-## How the Model & Guardrails Work
+## Quick Start & Publishing on GitHub Pages
 
-| Component | Methodology |
-| :--- | :--- |
-| **Window Schedule** | Synchronizes automatically to standard 15-minute clock intervals (`:00`, `:15`, `:30`, `:45`), capturing the opening strike at window start. |
-| **CDNA Index Proxy** | Rolling 25-quote bid/ask midpoint buffer with 20% top/bottom outlier trimming (middle 15 quotes averaged). |
-| **Safe Buffer ($0.75\sigma + \$10$)** | Flags windows as `SAFE BUFFER` or `TIGHT BUFFER` based on remaining time, implied volatility ($\sigma$), and index basis padding. |
-| **Checkpoint Locks** | Automatically freezes directional calls at `T-05:00`, `T-03:00` (primary default), and `T-02:00`, with customizable primary lock timing in the Tracker tab. |
+This project has **no build step, no bundler, and no server dependencies**—everything lives inside a single self-contained HTML file (`btc_15m_predictor.html`).
+
+### 1. Run Locally
+Open `btc_15m_predictor.html` directly in any modern desktop or mobile browser, or serve it locally:
+```bash
+python3 -m http.server 8080
+```
+Then visit `http://localhost:8080/btc_15m_predictor.html`.
+
+### 2. Publish Live on GitHub Pages
+1. Create a new public or private repository on GitHub (for example, `cdna-15m-predictor`).
+2. Upload `btc_15m_predictor.html` and `README.md` to the root of your repository.
+   * *Optional:* Rename `btc_15m_predictor.html` to `index.html` if you want the terminal to load at your root GitHub Pages URL (`https://<username>.github.io/<repo>/`).
+3. In your GitHub repository, go to **Settings → Pages**.
+4. Under **Build and deployment → Source**, select **Deploy from a branch**, choose your `main` branch and `/ (root)` folder, and click **Save**.
+5. Within ~60 seconds, your live 24/7 prediction terminal will be accessible from desktop or mobile at your GitHub Pages URL.
 
 ---
 
-## Tech Stack
+## Supported Assets & Contract Parameters
 
-* **Frontend:** Vanilla HTML5, ES6+ JavaScript, HTML5 Canvas (2D high-DPI rendering)
-* **Styling:** Tailwind CSS (CDN) & JetBrains Mono / Inter typography
-* **Market Data:** Public Coinbase Exchange WebSocket & REST Market Data APIs
+| Asset | Coinbase Feed | Kalshi 15m Series | Price Precision | Spread Padding | Default Baseline $\sigma$ |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **BTC** | `BTC-USD` | `KXBTC15M` | `2` decimals (`$0.01`) | `2.0 bps` | `48%` |
+| **ETH** | `ETH-USD` | `KXETH15M` | `2` decimals (`$0.01`) | `2.0 bps` | `62%` |
+| **SOL** | `SOL-USD` | `KXSOL15M` | `2` decimals (`$0.01`) | `3.0 bps` | `78%` |
+| **XRP** | `XRP-USD` | `KXXRP15M` | `4` decimals (`$0.0001`) | `3.0 bps` | `74%` |
+| **DOGE** | `DOGE-USD` | `KXDOGE15M` | `5` decimals (`$0.00001`) | `4.0 bps` | `85%` |
+
+---
+
+## Public Data Feeds Used
+
+* **Coinbase Exchange WebSocket (`wss://ws-feed.exchange.coinbase.com`):** Real-time `ticker` and `heartbeat` streams for all five `*-USD` pairs.
+* **Coinbase Exchange REST API (`https://api.exchange.coinbase.com/products/{PAIR}/candles`):** 1-minute (`granularity=60`) and 5-minute (`granularity=300`) historical OHLC bars for realized volatility calibration and 24/7 window reconstruction.
+* **Kalshi Public Markets API (`https://api.elections.kalshi.com/trade-api/v2/markets`):** Unauthenticated lookup of active 15-minute `floor_strike` target levels.
 
 ---
 
 ## Disclaimer
 
-*Crypto Prediction Analyst is provided strictly for educational, analytical, and informational purposes. It is not financial, investment, or trading advice. Binary event contracts carry substantial risk of loss—never trade with capital you cannot afford to lose.*
+This software is provided strictly for **educational, analytical, and informational purposes**. It does not constitute financial, investment, or trading advice. Binary event contracts carry substantial risk of loss—never trade with capital you cannot afford to lose.
