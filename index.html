@@ -227,7 +227,7 @@
           <div class="flex items-center justify-between gap-2">
             <span id="countdown-title" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">5M Window Remaining</span>
             <span id="locked-call-pill" class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
-              AWAITING T-01:15
+              AWAITING T-03:00
             </span>
           </div>
           <div class="flex items-baseline justify-between gap-2">
@@ -239,7 +239,7 @@
               <div id="window-progress-bar" class="h-full bg-sky-400 transition-all duration-300" style="width: 0%"></div>
             </div>
             <div class="flex items-center justify-between text-[10px] font-mono text-slate-400">
-              <span id="locked-call-detail">Primary lock at T-01:15</span>
+              <span id="locked-call-detail">Locks automatically at T-03:00</span>
               <span id="window-elapsed-pct">0%</span>
             </div>
           </div>
@@ -253,10 +253,11 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 id="chart-panel-title" class="text-sm sm:text-base font-bold text-white">Real-Time Trajectory & 1σ Diffusion Cone (5M)</h2>
-              <p class="text-xs text-slate-400">CDNA trimmed-midpoint path vs. Target Strike, Safe Buffer band & forward probability cone</p>
+              <p class="text-xs text-slate-400">CDNA trimmed-midpoint & Coinbase spot path vs. Target Strike, Safe Buffer band & forward cone</p>
             </div>
             <div class="flex flex-wrap items-center gap-3 text-[11px] font-mono">
               <span class="flex items-center gap-1.5 text-sky-300"><span class="w-2.5 h-0.5 bg-sky-400 inline-block"></span> CDNA Proxy</span>
+              <span class="flex items-center gap-1.5 text-violet-300"><span class="w-2.5 h-0.5 bg-violet-400 inline-block"></span> Coinbase Spot</span>
               <span class="flex items-center gap-1.5 text-amber-300"><span class="w-2.5 h-0.5 bg-amber-400 inline-block"></span> Strike</span>
               <span class="flex items-center gap-1.5 text-emerald-300"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500/25 border border-emerald-400/50 inline-block"></span> Safe Buffer</span>
             </div>
@@ -345,6 +346,19 @@
 
             <div class="w-full h-2.5 rounded-full bg-rose-500/40 overflow-hidden flex">
               <div id="prob-split-bar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 50%"></div>
+            </div>
+
+            <div class="pt-1.5 border-t border-slate-800/70 space-y-1.5">
+              <div class="flex items-center justify-between text-[10px] font-mono text-slate-400">
+                <span>Live Odds Trajectory</span>
+                <div class="flex items-center gap-2.5">
+                  <span class="flex items-center gap-1 text-emerald-300"><span class="w-2 h-0.5 bg-emerald-400 inline-block"></span> UP %</span>
+                  <span class="flex items-center gap-1 text-rose-300"><span class="w-2 h-0.5 bg-rose-400 inline-block"></span> DOWN %</span>
+                </div>
+              </div>
+              <div class="canvas-shell h-[125px] sm:h-[135px] rounded-xl bg-slate-950/75 border border-slate-800/80 overflow-hidden">
+                <canvas id="odds-chart-canvas"></canvas>
+              </div>
             </div>
           </div>
         </div>
@@ -715,6 +729,7 @@
         probDownPct: document.getElementById('prob-down-pct'),
         fairBidDown: document.getElementById('fair-bid-down'),
         probSplitBar: document.getElementById('prob-split-bar'),
+        oddsChartCanvas: document.getElementById('odds-chart-canvas'),
         trackerCoinSelect: document.getElementById('tracker-coin-select'),
         trackerLockSelect: document.getElementById('tracker-lock-select'),
         trackerSafeOnly: document.getElementById('tracker-safe-only'),
@@ -750,72 +765,76 @@
         trackerNextPage: document.getElementById('tracker-next-page')
       };
 
-      // --- Utility & Formatting Helpers ---
-      function getCoinHorizonState(coinKey, horizonKey = state.horizon) {
+      // --- Helper Utilities ---
+      function getCoinHorizonState(coinKey, hKey) {
         const cs = state.coins[coinKey];
-        return cs ? cs.horizons[horizonKey] : null;
+        return cs ? cs.horizons[hKey] : null;
       }
 
-      function getHorizonBounds(horizonKey = state.horizon) {
-        return state.windowBounds[horizonKey] || { startMs: 0, endMs: 0 };
+      function getHorizonBounds(hKey) {
+        return state.windowBounds[hKey] || { startMs: 0, endMs: 0 };
       }
 
-      function formatCoinPrice(val, coinKey = state.activeCoin) {
+      function formatCoinPrice(val, coinKey) {
         if (val === null || val === undefined || !isFinite(val)) return '--';
         const dec = (COINS[coinKey] || COINS.BTC).decimals;
-        return '$' + Number(val).toLocaleString('en-US', {
+        return `$${Number(val).toLocaleString('en-US', {
           minimumFractionDigits: dec,
           maximumFractionDigits: dec
-        });
+        })}`;
       }
 
-      function formatSignedCoinDelta(delta, coinKey = state.activeCoin) {
-        if (delta === null || delta === undefined || !isFinite(delta)) return '--';
+      function formatSignedCoinDelta(val, coinKey) {
+        if (val === null || val === undefined || !isFinite(val)) return '--';
         const dec = (COINS[coinKey] || COINS.BTC).decimals;
-        const sign = delta >= 0 ? '+' : '-';
-        return sign + '$' + Math.abs(delta).toLocaleString('en-US', {
+        const sign = val >= 0 ? '+' : '-';
+        return `${sign}$${Math.abs(val).toLocaleString('en-US', {
           minimumFractionDigits: dec,
           maximumFractionDigits: dec
-        });
+        })}`;
       }
 
       function formatDollars10(val) {
         if (!isFinite(val)) return '$0.00';
-        return '$' + Number(val).toFixed(2);
+        return `$${Math.abs(val).toFixed(2)}`;
       }
 
       function formatSignedDollars10(val) {
         if (!isFinite(val)) return '+$0.00';
         const sign = val >= 0 ? '+' : '-';
-        return sign + '$' + Math.abs(val).toFixed(2);
+        return `${sign}$${Math.abs(val).toFixed(2)}`;
       }
 
-      function formatCountdown(sec) {
-        const s = Math.max(0, Math.floor(sec));
-        const mm = String(Math.floor(s / 60)).padStart(2, '0');
-        const ss = String(s % 60).padStart(2, '0');
-        return `${mm}:${ss}`;
+      function formatDurationMmSs(totalSeconds) {
+        const clamped = Math.max(0, Math.floor(totalSeconds));
+        const mins = Math.floor(clamped / 60);
+        const secs = clamped % 60;
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+
+      function formatClockHm(ms) {
+        const d = new Date(ms);
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
       }
 
       function formatWindowRangeLabel(startMs, endMs) {
-        const opts = { hour: '2-digit', minute: '2-digit', hour12: false };
-        const s = new Date(startMs).toLocaleTimeString([], opts);
-        const e = new Date(endMs).toLocaleTimeString([], opts);
-        return `${s}–${e}`;
+        return `${formatClockHm(startMs)}–${formatClockHm(endMs)}`;
       }
 
       function formatShortDateLabel(ms) {
-        return new Date(ms).toLocaleDateString([], { month: 'short', day: 'numeric' });
+        const d = new Date(ms);
+        return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
       }
 
-      function showToast(message, type = 'info') {
+      function showToast(message, tone = 'info') {
+        if (!els.toastContainer) return;
         const palette = {
           info: 'bg-slate-900/95 border-sky-500/40 text-sky-200',
-          success: 'bg-slate-900/95 border-emerald-500/40 text-emerald-200',
-          warn: 'bg-slate-900/95 border-amber-500/40 text-amber-200'
+          warn: 'bg-slate-900/95 border-amber-500/40 text-amber-200',
+          success: 'bg-slate-900/95 border-emerald-500/40 text-emerald-200'
         };
         const el = document.createElement('div');
-        el.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border text-xs font-mono shadow-lg transition-all duration-300 ${palette[type] || palette.info}`;
+        el.className = `px-3.5 py-2.5 rounded-xl border text-xs font-mono shadow-lg transition-all duration-300 ${palette[tone] || palette.info}`;
         el.textContent = message;
         els.toastContainer.appendChild(el);
         setTimeout(() => {
@@ -847,7 +866,7 @@
           });
           localStorage.setItem(MANUAL_STRIKES_STORAGE_KEY, JSON.stringify(payload));
         } catch (e) {
-          // Ignore storage quota or private-browsing restrictions
+          // Ignore storage quota or private browsing restrictions
         }
       }
 
@@ -877,7 +896,17 @@
         }
       }
 
-      // --- Quantitative CDNA & Diffusion Math ---
+      // --- Quantitative Engine: CDNA Trimmed Mean, Probability & Safe Buffer ---
+      function computeCdnaTrimmedMidpoint(buffer) {
+        if (!Array.isArray(buffer) || buffer.length === 0) return null;
+        const sorted = [...buffer].sort((a, b) => a - b);
+        const n = sorted.length;
+        const trim = Math.floor(n * 0.2);
+        const sliced = n >= 5 ? sorted.slice(trim, n - trim) : sorted;
+        const sum = sliced.reduce((acc, v) => acc + v, 0);
+        return sum / sliced.length;
+      }
+
       function normalCdf(z) {
         if (z < -8) return 0;
         if (z > 8) return 1;
@@ -889,69 +918,62 @@
         const a3 = 1.421413741;
         const a4 = -1.453152027;
         const a5 = 1.061405429;
-        const erf = 1 - (((((a5 * t + a4) * t + a3) * t + a2) * t + a1) * t) * Math.exp(-x * x);
+        const erf = 1 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
         return 0.5 * (1 + sign * erf);
       }
 
-      function computeCdnaTrimmedMidpoint(buffer) {
-        if (!buffer || buffer.length === 0) return null;
-        if (buffer.length < 5) {
-          const sum = buffer.reduce((acc, v) => acc + v, 0);
-          return sum / buffer.length;
-        }
-        const sorted = [...buffer].sort((a, b) => a - b);
-        const trim = Math.floor(sorted.length * 0.2);
-        const trimmed = sorted.slice(trim, sorted.length - trim);
-        const sum = trimmed.reduce((acc, v) => acc + v, 0);
-        return sum / trimmed.length;
-      }
+      function evaluateCallAtSnapshot(coinKey, strike, cdnaPrice, spotPrice, secRemaining, annualVol) {
+        const coinCfg = COINS[coinKey] || COINS.BTC;
+        const refPrice = isFinite(cdnaPrice) && cdnaPrice > 0 ? cdnaPrice : spotPrice;
+        const safeStrike = isFinite(strike) && strike > 0 ? strike : refPrice;
+        const tYears = Math.max(1 / (365 * 24 * 3600), secRemaining / (365 * 24 * 3600));
+        const sigma = Math.max(0.05, annualVol || coinCfg.defaultVol);
+        const volSqrtT = sigma * Math.sqrt(tYears);
 
-      function computeDynamicSafeBuffer(coinKey, refPrice, secRemaining, annualVol) {
-        const coin = COINS[coinKey] || COINS.BTC;
-        const price = refPrice && refPrice > 0 ? refPrice : 1;
-        const tYears = Math.max(secRemaining, 5) / (365.25 * 24 * 3600);
-        const oneSigmaDollars = price * annualVol * Math.sqrt(tYears);
-        const spreadPadding = price * (coin.spreadBps / 10000);
-        return 0.75 * oneSigmaDollars + spreadPadding;
-      }
+        const logMoneyness = Math.log(refPrice / safeStrike);
+        const d2 = (logMoneyness - 0.5 * sigma * sigma * tYears) / volSqrtT;
+        const probUp = Math.min(0.995, Math.max(0.005, normalCdf(d2)));
+        const probDown = 1 - probUp;
 
-      function evaluateCallAtSnapshot(coinKey, strike, cdnaProxy, spotPrice, secRemaining, annualVol) {
-        const ref = cdnaProxy || spotPrice;
-        const tYears = Math.max(secRemaining, 3) / (365.25 * 24 * 3600);
-        const sigmaT = Math.max(1e-7, annualVol * Math.sqrt(tYears));
-        const logRatio = Math.log(ref / strike);
-        const d2 = (logRatio - 0.5 * sigmaT * sigmaT) / sigmaT;
-        const probUp = Math.min(0.992, Math.max(0.008, normalCdf(d2)));
-        const side = probUp >= 0.5 ? 'UP' : 'DOWN';
-        const fairProb = side === 'UP' ? probUp : (1 - probUp);
+        const signedDiff = refPrice - safeStrike;
+        const absDiff = Math.abs(signedDiff);
+        const bpsDiff = (absDiff / safeStrike) * 10000;
+
+        // Horizon-scaled 0.75σ + cross-exchange basis-point padding
+        const diffusionCushion = 0.75 * safeStrike * volSqrtT;
+        const oracleCushion = safeStrike * (coinCfg.spreadBps / 10000);
+        const safeBuffer = diffusionCushion + oracleCushion;
+
+        const side = signedDiff >= 0 ? 'UP' : 'DOWN';
+        const fairProb = side === 'UP' ? probUp : probDown;
         const fairProbPct = fairProb * 100;
-        const maxBid10 = Number(Math.min(9.85, Math.max(0.50, fairProb * 10)).toFixed(2));
-        const safeBuffer = computeDynamicSafeBuffer(coinKey, strike, secRemaining, annualVol);
-        const absDist = Math.abs(ref - strike);
-        const isSafeBuffer = absDist >= safeBuffer;
+        const maxBid10 = Number(Math.min(9.95, Math.max(0.05, fairProb * 10)).toFixed(2));
+        const isSafeBuffer = absDiff >= safeBuffer;
 
         return {
           side,
           probUp,
+          probDown,
           fairProb,
           fairProbPct,
           maxBid10,
+          signedDiff,
+          absDiff,
+          bpsDiff,
           safeBuffer,
-          absDist,
           isSafeBuffer
         };
       }
 
-      // --- Window Boundary & Horizon Synchronization ---
-      function syncWindowBoundaries(nowMs = Date.now()) {
+      // --- Window Boundary & Strike Synchronization ---
+      function syncWindowBoundaries(nowMs) {
         HORIZON_KEYS.forEach((hKey) => {
           const hCfg = HORIZONS[hKey];
-          const wMs = hCfg.windowMs;
-          const startMs = Math.floor(nowMs / wMs) * wMs;
-          const endMs = startMs + wMs;
-          const prev = state.windowBounds[hKey];
+          const startMs = Math.floor(nowMs / hCfg.windowMs) * hCfg.windowMs;
+          const endMs = startMs + hCfg.windowMs;
+          const prevStart = state.windowBounds[hKey].startMs;
 
-          if (prev.startMs !== startMs) {
+          if (prevStart !== startMs) {
             state.windowBounds[hKey] = { startMs, endMs };
 
             COIN_KEYS.forEach((k) => {
@@ -968,7 +990,6 @@
               }
 
               hs.strikeUserEdited = false;
-
               const candleAtStart = cs.historicalMinuteMap.get(startMs);
               if (candleAtStart && candleAtStart.open > 0) {
                 hs.strikePrice = candleAtStart.open;
@@ -985,54 +1006,57 @@
             if (hKey === '15M') {
               fetchAllKalshiStrikes();
             }
-            if (hKey === state.horizon) {
-              syncStrikeSourceUI(state.activeCoin);
-            }
           }
         });
+
+        syncStrikeSourceUI(state.activeCoin);
       }
 
       function syncStrikeSourceUI(coinKey) {
         const hs = getCoinHorizonState(coinKey, state.horizon);
+        const hCfg = HORIZONS[state.horizon];
+        const bounds = getHorizonBounds(state.horizon);
         if (!hs) return;
 
-        if (hs.strikePrice !== null && document.activeElement !== els.strikeInput) {
+        els.strikeWindowLabel.textContent = `Window: ${formatWindowRangeLabel(bounds.startMs, bounds.endMs)}`;
+
+        if (document.activeElement !== els.strikeInput && hs.strikePrice !== null) {
           els.strikeInput.value = Number(hs.strikePrice).toFixed(COINS[coinKey].decimals);
         }
 
         if (hs.strikeUserEdited) {
           els.strikeSourceBadge.textContent = 'MANUAL LOCK';
-          els.strikeSourceBadge.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40';
+          els.strikeSourceBadge.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-amber-500/20 text-amber-200 border border-amber-400/40';
           els.strikeAutosyncBtn.classList.remove('hidden');
-          els.strikeSubNote.textContent = 'Custom strike saved';
+          els.strikeSubNote.textContent = 'Protected manual strike';
         } else if (state.horizon === '15M' && hs.strikeSource === 'kalshi') {
           els.strikeSourceBadge.textContent = 'KALSHI STRIKE';
           els.strikeSourceBadge.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35';
           els.strikeAutosyncBtn.classList.add('hidden');
-          els.strikeSubNote.textContent = hs.kalshiTicker || 'CF Benchmarks RTI';
+          els.strikeSubNote.textContent = hs.kalshiTicker || 'Kalshi floor_strike';
         } else if (state.horizon === '5M' && hs.strikeSource === 'cdna_open') {
           els.strikeSourceBadge.textContent = 'CDNA 5M OPEN';
-          els.strikeSourceBadge.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-sky-500/15 text-sky-300 border border-sky-500/35';
+          els.strikeSourceBadge.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30';
           els.strikeAutosyncBtn.classList.add('hidden');
-          els.strikeSubNote.textContent = 'Boundary trimmed open';
+          els.strikeSubNote.textContent = 'Boundary open locked';
         } else {
           els.strikeSourceBadge.textContent = 'COINBASE PROXY';
           els.strikeSourceBadge.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700';
           els.strikeAutosyncBtn.classList.add('hidden');
-          els.strikeSubNote.textContent = '1m boundary open';
+          els.strikeSubNote.textContent = `${hCfg.label} open fallback`;
         }
       }
 
-      // --- Kalshi Public Markets API Strike Sync (15M Mode) ---
+      // --- Kalshi Public API 15M Strike Sync ---
       async function fetchKalshiStrikeForCoin(coinKey) {
-        const coin = COINS[coinKey];
+        const coinCfg = COINS[coinKey];
         const hs = getCoinHorizonState(coinKey, '15M');
         const bounds = getHorizonBounds('15M');
-        if (!coin || !hs || hs.strikeUserEdited || hs.manualStrikesByWindow[bounds.startMs]) return;
+        if (!coinCfg || !hs || hs.strikeUserEdited || (hs.manualStrikesByWindow && hs.manualStrikesByWindow[bounds.startMs])) return;
 
         try {
-          const url = `https://api.elections.kalshi.com/trade-api/v2/markets?series_ticker=${coin.kalshiSeries}&status=open&limit=5`;
-          const res = await fetch(url, { headers: { Accept: 'application/json' } });
+          const url = `https://api.elections.kalshi.com/trade-api/v2/markets?series_ticker=${coinCfg.kalshiSeries}&status=open&limit=5`;
+          const res = await fetch(url, { cache: 'no-store' });
           if (!res.ok) return;
           const data = await res.json();
           const markets = Array.isArray(data.markets) ? data.markets : [];
@@ -1040,41 +1064,97 @@
 
           const matched = markets.find((m) => {
             const closeMs = m.close_time ? Date.parse(m.close_time) : 0;
-            return Math.abs(closeMs - bounds.endMs) <= 120000;
-          }) || markets[0];
+            return Math.abs(closeMs - bounds.endMs) <= 120000 && isFinite(parseFloat(m.floor_strike));
+          }) || markets.find((m) => isFinite(parseFloat(m.floor_strike)));
 
-          const floorStrike = Number(matched && matched.floor_strike);
-          if (!hs.strikeUserEdited && isFinite(floorStrike) && floorStrike > 0) {
-            hs.strikePrice = floorStrike;
-            hs.strikeSource = 'kalshi';
-            hs.kalshiTicker = matched.ticker || coin.kalshiSeries;
-            hs.kalshiStrikeWindowStartMs = bounds.startMs;
-            if (coinKey === state.activeCoin && state.horizon === '15M') {
-              syncStrikeSourceUI(coinKey);
-              scheduleRealtimeRender();
+          if (matched && !hs.strikeUserEdited) {
+            const floorVal = parseFloat(matched.floor_strike);
+            if (isFinite(floorVal) && floorVal > 0) {
+              hs.strikePrice = floorVal;
+              hs.strikeSource = 'kalshi';
+              hs.kalshiTicker = matched.ticker || coinCfg.kalshiSeries;
+              hs.kalshiStrikeWindowStartMs = bounds.startMs;
+              if (coinKey === state.activeCoin && state.horizon === '15M') {
+                syncStrikeSourceUI(coinKey);
+                scheduleRealtimeRender();
+              }
             }
           }
         } catch (err) {
-          // Graceful fallback to Coinbase open if CORS or network blocks Kalshi
+          // Silent fallback to Coinbase proxy on CORS or network issue
         }
       }
 
       function fetchAllKalshiStrikes() {
-        COIN_KEYS.forEach((k) => fetchKalshiStrikeForCoin(k));
+        COIN_KEYS.forEach((k, idx) => {
+          setTimeout(() => fetchKalshiStrikeForCoin(k), idx * 140);
+        });
       }
 
-      // --- Checkpoint Lock Evaluation & Mid-Window Recovery ---
-      function evaluateCheckpointsForCoin(coinKey, hKey, nowMs = Date.now()) {
+      // --- Coinbase Real-Time WebSocket & REST Fallback ---
+      function ingestQuoteTick(coinKey, spot, bid, ask, tsMs) {
+        const cs = state.coins[coinKey];
+        if (!cs || !isFinite(spot) || spot <= 0) return;
+
+        const cleanBid = isFinite(bid) && bid > 0 ? bid : spot;
+        const cleanAsk = isFinite(ask) && ask > 0 ? ask : spot;
+        const mid = (cleanBid + cleanAsk) / 2;
+
+        // Instant 25-quote buffer seeding on initial tick or stale gap > 15s
+        if (cs.midpointBuffer.length === 0 || (tsMs - cs.lastTickMs) > 15000) {
+          cs.midpointBuffer = new Array(25).fill(mid);
+        } else {
+          cs.midpointBuffer.push(mid);
+          if (cs.midpointBuffer.length > 25) cs.midpointBuffer.shift();
+        }
+
+        cs.spotPrice = spot;
+        cs.bestBid = cleanBid;
+        cs.bestAsk = cleanAsk;
+        cs.lastTickMs = tsMs;
+
+        cs.tickTimestamps.push(tsMs);
+        const cutoff = tsMs - 5000;
+        while (cs.tickTimestamps.length > 0 && cs.tickTimestamps[0] < cutoff) {
+          cs.tickTimestamps.shift();
+        }
+
+        const cdnaVal = computeCdnaTrimmedMidpoint(cs.midpointBuffer) || spot;
+
+        HORIZON_KEYS.forEach((hKey) => {
+          const hs = cs.horizons[hKey];
+          const bounds = getHorizonBounds(hKey);
+          if (hs.strikePrice === null) {
+            hs.strikePrice = Number(cdnaVal.toFixed(COINS[coinKey].decimals));
+          }
+
+          const lastPt = hs.windowSeries[hs.windowSeries.length - 1];
+          if (!lastPt || (tsMs - lastPt.t) >= 350) {
+            hs.windowSeries.push({ t: tsMs, price: cdnaVal, spot });
+            if (hs.windowSeries.length > 900) hs.windowSeries.shift();
+          } else {
+            lastPt.price = cdnaVal;
+            lastPt.spot = spot;
+          }
+
+          evaluateActiveWindowCheckpoints(coinKey, hKey, tsMs, cdnaVal, spot, bounds);
+        });
+
+        if (coinKey === state.activeCoin) {
+          scheduleRealtimeRender();
+        } else {
+          const miniEl = document.getElementById(`mini-price-${coinKey}`);
+          if (miniEl) miniEl.textContent = formatCoinPrice(cdnaVal, coinKey);
+        }
+      }
+
+      function evaluateActiveWindowCheckpoints(coinKey, hKey, nowMs, cdnaVal, spotVal, bounds) {
         const cs = state.coins[coinKey];
         const hs = getCoinHorizonState(coinKey, hKey);
         const hCfg = HORIZONS[hKey];
-        const bounds = getHorizonBounds(hKey);
         if (!cs || !hs || !hs.strikePrice || bounds.startMs <= 0) return;
 
         const secRemaining = (bounds.endMs - nowMs) / 1000;
-        const cdnaNow = computeCdnaTrimmedMidpoint(cs.midpointBuffer) || cs.spotPrice;
-        if (!cdnaNow) return;
-
         if (!hs.windowCheckpointLocks[bounds.startMs]) {
           hs.windowCheckpointLocks[bounds.startMs] = {};
         }
@@ -1082,178 +1162,191 @@
 
         hCfg.checkpoints.forEach((cp) => {
           if (secRemaining <= cp.secRemaining && !lockBucket[cp.secRemaining]) {
-            const cpTargetMs = bounds.endMs - cp.secRemaining * 1000;
-            const missedBySec = nowMs - cpTargetMs;
-            let refPrice = cdnaNow;
-
-            // Recover historical 1m candle close if user opened page >15s after checkpoint
-            if (missedBySec > 15000) {
-              const candleKey = Math.floor(cpTargetMs / 60000) * 60000 - 60000;
-              const candle = cs.historicalMinuteMap.get(candleKey);
-              if (candle && candle.close > 0) {
-                refPrice = candle.close;
-              }
-            }
-
-            const snap = evaluateCallAtSnapshot(
-              coinKey,
-              hs.strikePrice,
-              refPrice,
-              refPrice,
-              cp.secRemaining,
-              cs.annualVol
-            );
-
+            const snap = evaluateCallAtSnapshot(coinKey, hs.strikePrice, cdnaVal, spotVal, cp.secRemaining, cs.annualVol);
             lockBucket[cp.secRemaining] = {
-              secRemaining: cp.secRemaining,
               lockedAtLabel: cp.label,
-              spotAtLock: refPrice,
+              secRemaining: cp.secRemaining,
+              spotAtLock: cdnaVal,
               strikeAtLock: hs.strikePrice,
               side: snap.side,
               fairProbPct: snap.fairProbPct,
               maxBid10: snap.maxBid10,
               safeBuffer: snap.safeBuffer,
-              absDist: snap.absDist,
-              isSafeBuffer: snap.isSafeBuffer,
-              timestampMs: nowMs
+              absDiff: snap.absDiff,
+              isSafeBuffer: snap.isSafeBuffer
             };
           }
         });
       }
 
       function reEvaluateActiveWindowCheckpoints(coinKey, hKey) {
+        const cs = state.coins[coinKey];
         const hs = getCoinHorizonState(coinKey, hKey);
         const bounds = getHorizonBounds(hKey);
-        if (!hs || !hs.strikePrice || bounds.startMs <= 0) return;
+        if (!cs || !hs || !hs.strikePrice || bounds.startMs <= 0) return;
         const lockBucket = hs.windowCheckpointLocks[bounds.startMs];
         if (!lockBucket) return;
 
-        const cs = state.coins[coinKey];
         Object.keys(lockBucket).forEach((secKey) => {
-          const item = lockBucket[secKey];
-          if (!item) return;
-          const snap = evaluateCallAtSnapshot(
-            coinKey,
-            hs.strikePrice,
-            item.spotAtLock,
-            item.spotAtLock,
-            item.secRemaining,
-            cs.annualVol
-          );
-          item.strikeAtLock = hs.strikePrice;
-          item.side = snap.side;
-          item.fairProbPct = snap.fairProbPct;
-          item.maxBid10 = snap.maxBid10;
-          item.safeBuffer = snap.safeBuffer;
-          item.absDist = snap.absDist;
-          item.isSafeBuffer = snap.isSafeBuffer;
+          const entry = lockBucket[secKey];
+          if (!entry) return;
+          const snap = evaluateCallAtSnapshot(coinKey, hs.strikePrice, entry.spotAtLock, entry.spotAtLock, entry.secRemaining, cs.annualVol);
+          entry.strikeAtLock = hs.strikePrice;
+          entry.side = snap.side;
+          entry.fairProbPct = snap.fairProbPct;
+          entry.maxBid10 = snap.maxBid10;
+          entry.safeBuffer = snap.safeBuffer;
+          entry.absDiff = snap.absDiff;
+          entry.isSafeBuffer = snap.isSafeBuffer;
         });
       }
 
-      // --- Realized Volatility Auto-Calibration ---
-      function recalculateRealizedVolatility(coinKey) {
-        const cs = state.coins[coinKey];
-        if (!cs) return;
-        const entries = Array.from(cs.historicalMinuteMap.values()).sort((a, b) => a.timeMs - b.timeMs);
-        if (entries.length < 20) return;
+      function connectCoinbaseWebSocket() {
+        try {
+          if (state.wsSocket) {
+            try { state.wsSocket.close(); } catch (e) {}
+          }
+          const ws = new WebSocket('wss://ws-feed.exchange.coinbase.com');
+          state.wsSocket = ws;
 
-        function calcAnnualizedVol(slice) {
-          if (slice.length < 10) return null;
-          const logReturns = [];
-          for (let i = 1; i < slice.length; i++) {
-            if (slice[i].close > 0 && slice[i - 1].close > 0) {
-              logReturns.push(Math.log(slice[i].close / slice[i - 1].close));
+          ws.onopen = () => {
+            state.wsConnected = true;
+            state.wsReconnectAttempts = 0;
+            state.lastWsMessageMs = Date.now();
+            const productIds = COIN_KEYS.map((k) => COINS[k].pair);
+            ws.send(JSON.stringify({
+              type: 'subscribe',
+              product_ids: productIds,
+              channels: ['ticker', 'heartbeat']
+            }));
+          };
+
+          ws.onmessage = (event) => {
+            const nowMs = Date.now();
+            state.lastWsMessageMs = nowMs;
+            state.wsConnected = true;
+
+            let msg;
+            try {
+              msg = JSON.parse(event.data);
+            } catch (e) {
+              return;
             }
-          }
-          if (logReturns.length < 8) return null;
-          const mean = logReturns.reduce((a, b) => a + b, 0) / logReturns.length;
-          const variance = logReturns.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / (logReturns.length - 1);
-          const std1m = Math.sqrt(variance);
-          return Math.min(2.2, Math.max(0.15, std1m * Math.sqrt(525600)));
-        }
+            if (msg.type !== 'ticker' || !msg.product_id) return;
 
-        const vol1h = calcAnnualizedVol(entries.slice(-60));
-        const vol24h = calcAnnualizedVol(entries.slice(-1440));
-        cs.realizedVol1h = vol1h;
-        cs.realizedVol24h = vol24h;
+            const coinKey = msg.product_id.split('-')[0];
+            if (!COINS[coinKey]) return;
 
-        if (cs.volAuto) {
-          const weights = HORIZONS[state.horizon].volWeights;
-          if (vol1h && vol24h) {
-            cs.annualVol = Number((vol1h * weights.w1h + vol24h * weights.w24h).toFixed(2));
-          } else if (vol1h) {
-            cs.annualVol = Number(vol1h.toFixed(2));
-          } else if (vol24h) {
-            cs.annualVol = Number(vol24h.toFixed(2));
-          }
+            const spot = parseFloat(msg.price);
+            const bid = parseFloat(msg.best_bid);
+            const ask = parseFloat(msg.best_ask);
+            ingestQuoteTick(coinKey, spot, bid, ask, nowMs);
+          };
+
+          ws.onerror = () => {
+            state.wsConnected = false;
+          };
+
+          ws.onclose = () => {
+            state.wsConnected = false;
+            state.wsReconnectAttempts = Math.min(6, state.wsReconnectAttempts + 1);
+            const delay = Math.min(8000, 700 * Math.pow(1.6, state.wsReconnectAttempts));
+            setTimeout(connectCoinbaseWebSocket, delay);
+          };
+        } catch (err) {
+          state.wsConnected = false;
         }
       }
 
-      // --- Historical Candle Ingestion & Reconstruction ---
-      async function fetchCandleBatch(pair, granularity, startSec, endSec) {
-        const url = `https://api.exchange.coinbase.com/products/${pair}/candles?granularity=${granularity}&start=${startSec}&end=${endSec}`;
-        const res = await fetch(url, { headers: { Accept: 'application/json' } });
-        if (!res.ok) return [];
-        const raw = await res.json();
-        return Array.isArray(raw) ? raw : [];
-      }
+      let restFallbackCursor = 0;
+      async function pollRestTickerFallback() {
+        if (state.wsConnected && (Date.now() - state.lastWsMessageMs) < 3000) return;
 
-      async function fetchHistoricalCandlesForCoin(coinKey, rangeMode = 'today', isInitial = false) {
-        const cs = state.coins[coinKey];
-        const coin = COINS[coinKey];
-        if (!cs || !coin) return;
-
-        const nowSec = Math.floor(Date.now() / 1000);
-        const pages1m = rangeMode === 'today' ? 3 : (rangeMode === 'yesterday' ? 6 : 12);
+        // Prioritize active coin on even ticks, cycle background coins on odd ticks
+        const coinKey = restFallbackCursor % 2 === 0
+          ? state.activeCoin
+          : COIN_KEYS[Math.floor(restFallbackCursor / 2) % COIN_KEYS.length];
+        restFallbackCursor++;
 
         try {
-          for (let p = 0; p < pages1m; p++) {
-            const endSec = nowSec - p * 300 * 60;
+          const pair = COINS[coinKey].pair;
+          const res = await fetch(`https://api.exchange.coinbase.com/products/${pair}/ticker`, { cache: 'no-store' });
+          if (!res.ok) return;
+          const data = await res.json();
+          const spot = parseFloat(data.price);
+          const bid = parseFloat(data.bid);
+          const ask = parseFloat(data.ask);
+          ingestQuoteTick(coinKey, spot, bid, ask, Date.now());
+        } catch (e) {
+          // Ignore transient REST error
+        }
+      }
+
+      // --- Historical Candles, Auto-Calibrated Realized Volatility & Tracker Audit ---
+      async function fetchHistoricalCandlesForCoin(coinKey, rangeKey = 'today', isSilent = true) {
+        const cs = state.coins[coinKey];
+        const coinCfg = COINS[coinKey];
+        if (!cs || !coinCfg) return;
+
+        const nowMs = Date.now();
+        const pagesNeeded = rangeKey === 'today' ? 1 : rangeKey === 'yesterday' ? 3 : 6;
+        const stepMs = 300 * 60 * 1000; // 300 1-minute candles per request (5 hours)
+
+        try {
+          for (let p = 0; p < pagesNeeded; p++) {
+            const endSec = Math.floor((nowMs - p * stepMs) / 1000);
             const startSec = endSec - 300 * 60;
-            const bars = await fetchCandleBatch(coin.pair, 60, startSec, endSec);
-            bars.forEach((b) => {
-              // Coinbase format: [time, low, high, open, close, volume]
-              const tMs = b[0] * 1000;
-              cs.historicalMinuteMap.set(tMs, {
-                timeMs: tMs,
-                low: Number(b[1]),
-                high: Number(b[2]),
-                open: Number(b[3]),
-                close: Number(b[4]),
-                volume: Number(b[5])
+            const url = `https://api.exchange.coinbase.com/products/${coinCfg.pair}/candles?granularity=60&start=${new Date(startSec * 1000).toISOString()}&end=${new Date(endSec * 1000).toISOString()}`;
+            const res = await fetch(url);
+            if (!res.ok) break;
+            const rows = await res.json();
+            if (!Array.isArray(rows) || rows.length === 0) break;
+
+            rows.forEach((c) => {
+              // Coinbase format: [ time, low, high, open, close, volume ]
+              const tsMs = c[0] * 1000;
+              cs.historicalMinuteMap.set(tsMs, {
+                t: tsMs,
+                low: c[1],
+                high: c[2],
+                open: c[3],
+                close: c[4]
               });
             });
-            if (isInitial && p === 0) break;
           }
 
-          if (rangeMode === 'this_week' || rangeMode === 'this_month') {
-            const pages5m = rangeMode === 'this_week' ? 7 : 30;
-            for (let p = 0; p < pages5m; p++) {
-              const endSec = nowSec - p * 300 * 300;
-              const startSec = endSec - 300 * 300;
-              const bars5 = await fetchCandleBatch(coin.pair, 300, startSec, endSec);
-              bars5.forEach((b) => {
-                const tMs = b[0] * 1000;
-                cs.historicalFiveMinMap.set(tMs, {
-                  timeMs: tMs,
-                  low: Number(b[1]),
-                  high: Number(b[2]),
-                  open: Number(b[3]),
-                  close: Number(b[4]),
-                  volume: Number(b[5])
+          // Also fetch 5-minute candles for deeper This Week / This Month reconstruction
+          if (rangeKey === 'this_week' || rangeKey === 'this_month') {
+            const end5m = new Date(nowMs).toISOString();
+            const start5m = new Date(nowMs - 300 * 5 * 60 * 1000).toISOString();
+            const url5m = `https://api.exchange.coinbase.com/products/${coinCfg.pair}/candles?granularity=300&start=${start5m}&end=${end5m}`;
+            const res5m = await fetch(url5m);
+            if (res5m.ok) {
+              const rows5m = await res5m.json();
+              if (Array.isArray(rows5m)) {
+                rows5m.forEach((c) => {
+                  const tsMs = c[0] * 1000;
+                  cs.historicalFiveMinMap.set(tsMs, {
+                    t: tsMs,
+                    low: c[1],
+                    high: c[2],
+                    open: c[3],
+                    close: c[4]
+                  });
                 });
-              });
+              }
             }
           }
 
-          cs.lastCandleFetchMs = Date.now();
+          cs.lastCandleFetchMs = nowMs;
           recalculateRealizedVolatility(coinKey);
 
+          // Hydrate active window open strike if not manually edited
           HORIZON_KEYS.forEach((hk) => {
+            cs.horizons[hk].rangeWindowsCache = {};
             const hs = cs.horizons[hk];
-            hs.rangeWindowsCache = {};
             const hStart = getHorizonBounds(hk).startMs;
-            if (!hs.strikeUserEdited && !hs.manualStrikesByWindow[hStart] && !(hk === '15M' && hs.strikeSource === 'kalshi') && hStart > 0) {
+            if (!hs.strikeUserEdited && !(hs.manualStrikesByWindow && hs.manualStrikesByWindow[hStart]) && !(hk === '15M' && hs.strikeSource === 'kalshi') && hStart > 0) {
               const startCandle = cs.historicalMinuteMap.get(hStart);
               if (startCandle && startCandle.open > 0) {
                 hs.strikePrice = startCandle.open;
@@ -1262,31 +1355,61 @@
             }
           });
 
-          if (coinKey === state.activeCoin) {
-            syncStrikeSourceUI(coinKey);
-            scheduleRealtimeRender();
-          }
+          reconstructCoinWindowsFromCandles(coinKey);
         } catch (err) {
-          // Ignore transient REST errors
+          if (!isSilent) {
+            showToast(`Unable to refresh ${coinKey} candle history right now.`, 'warn');
+          }
         }
       }
 
-      function getHistoricalRangeBounds(rangeKey, nowMs = Date.now()) {
+      function recalculateRealizedVolatility(coinKey) {
+        const cs = state.coins[coinKey];
+        if (!cs || cs.historicalMinuteMap.size < 15) return;
+
+        const candles = Array.from(cs.historicalMinuteMap.values()).sort((a, b) => a.t - b.t);
+        const computeAnnualizedVol = (slice) => {
+          if (slice.length < 6) return null;
+          const logReturns = [];
+          for (let i = 1; i < slice.length; i++) {
+            if (slice[i].close > 0 && slice[i - 1].close > 0) {
+              logReturns.push(Math.log(slice[i].close / slice[i - 1].close));
+            }
+          }
+          if (logReturns.length < 5) return null;
+          const mean = logReturns.reduce((a, b) => a + b, 0) / logReturns.length;
+          const variance = logReturns.reduce((a, r) => a + Math.pow(r - mean, 2), 0) / (logReturns.length - 1);
+          const perMinStd = Math.sqrt(variance);
+          return perMinStd * Math.sqrt(525600);
+        };
+
+        const vol1h = computeAnnualizedVol(candles.slice(-60));
+        const vol24h = computeAnnualizedVol(candles.slice(-1440));
+        cs.realizedVol1h = vol1h;
+        cs.realizedVol24h = vol24h;
+
+        if (cs.volAuto) {
+          const weights = HORIZONS[state.horizon].volWeights;
+          const v1 = vol1h || COINS[coinKey].defaultVol;
+          const v24 = vol24h || v1;
+          const blended = weights.w1h * v1 + weights.w24h * v24;
+          cs.annualVol = Math.min(1.80, Math.max(0.15, blended));
+        }
+      }
+
+      function getRangeStartMs(rangeKey, nowMs) {
         const d = new Date(nowMs);
         const startOfToday = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-        if (rangeKey === 'today') {
-          return { startMs: startOfToday, endMs: nowMs };
-        }
-        if (rangeKey === 'yesterday') {
-          return { startMs: startOfToday - 24 * 3600 * 1000, endMs: startOfToday };
-        }
+        if (rangeKey === 'today') return startOfToday;
+        if (rangeKey === 'yesterday') return startOfToday - 24 * 3600 * 1000;
         if (rangeKey === 'this_week') {
-          const dayOfWeek = d.getDay(); // 0 = Sun
-          const startOfWeek = startOfToday - dayOfWeek * 24 * 3600 * 1000;
-          return { startMs: startOfWeek, endMs: nowMs };
+          const day = d.getDay();
+          return startOfToday - day * 24 * 3600 * 1000;
         }
-        const startOfMonth = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
-        return { startMs: startOfMonth, endMs: nowMs };
+        if (rangeKey === 'this_month') {
+          return new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+        }
+        return startOfToday;
       }
 
       function buildReconstructedRows(coinKey, hKey, rangeKey, lockSec) {
@@ -1295,27 +1418,28 @@
         const hCfg = HORIZONS[hKey];
         if (!cs || !hs) return [];
 
-        const windowMs = hCfg.windowMs;
-        const lockOffsetMs = windowMs - lockSec * 1000;
-        const lockMeta = hCfg.checkpoints.find((c) => c.secRemaining === lockSec) || hCfg.checkpoints[2];
-        const lockLabel = lockMeta ? lockMeta.label : `T-${formatCountdown(lockSec)}`;
         const nowMs = Date.now();
-        const activeStartMs = getHorizonBounds(hKey).startMs;
-        const rBounds = getHistoricalRangeBounds(rangeKey, nowMs);
+        const windowMs = hCfg.windowMs;
+        const completedEndMs = Math.floor(nowMs / windowMs) * windowMs;
+        const rangeStartMs = getRangeStartMs(rangeKey, nowMs);
+        const rangeEndMs = rangeKey === 'yesterday'
+          ? getRangeStartMs('today', nowMs)
+          : completedEndMs;
 
-        const firstWin = Math.ceil(rBounds.startMs / windowMs) * windowMs;
-        const lastCompletedEnd = Math.min(rBounds.endMs, activeStartMs);
+        const firstWin = Math.ceil(rangeStartMs / windowMs) * windowMs;
+        const lockOffsetMs = windowMs - lockSec * 1000;
+        const cpMeta = hCfg.checkpoints.find((c) => c.secRemaining === lockSec) || hCfg.checkpoints[2];
+        const lockLabel = cpMeta ? cpMeta.label : `T-${formatDurationMmSs(lockSec)}`;
+
         const rows = [];
-
-        for (let wStart = firstWin; wStart + windowMs <= lastCompletedEnd; wStart += windowMs) {
+        for (let wStart = firstWin; wStart + windowMs <= rangeEndMs; wStart += windowMs) {
           const wEnd = wStart + windowMs;
           const start1m = cs.historicalMinuteMap.get(wStart);
           const start5m = cs.historicalFiveMinMap.get(Math.floor(wStart / 300000) * 300000);
+
           const manualStrike = hs.manualStrikesByWindow ? hs.manualStrikesByWindow[wStart] : null;
           const isManualStrike = isFinite(manualStrike) && manualStrike > 0;
-          const strike = isManualStrike
-            ? manualStrike
-            : (start1m ? start1m.open : (start5m ? start5m.open : null));
+          const strike = isManualStrike ? manualStrike : (start1m ? start1m.open : (start5m ? start5m.open : null));
           if (!strike || strike <= 0) continue;
 
           const liveLock = hs.windowCheckpointLocks && hs.windowCheckpointLocks[wStart]
@@ -1325,6 +1449,7 @@
           const cpTargetMs = wStart + lockOffsetMs;
           const cp1mKey = Math.floor(cpTargetMs / 60000) * 60000 - 60000;
           const cp1m = cp1mKey >= wStart ? cs.historicalMinuteMap.get(cp1mKey) : start1m;
+
           let evalPrice = liveLock && liveLock.spotAtLock > 0
             ? liveLock.spotAtLock
             : (cp1m ? cp1m.close : null);
@@ -1348,7 +1473,9 @@
           const snap = evaluateCallAtSnapshot(coinKey, strike, evalPrice, evalPrice, lockSec, cs.annualVol);
           const isHit = (snap.side === 'UP' && settledCdna > strike) || (snap.side === 'DOWN' && settledCdna < strike);
           const status = isHit ? 'HIT' : 'MISS';
-          const pnl10 = isHit ? Number((10 - snap.maxBid10).toFixed(2)) : Number((-snap.maxBid10).toFixed(2));
+          const pnl10 = isHit
+            ? Number((10 - snap.maxBid10).toFixed(2))
+            : Number((-snap.maxBid10).toFixed(2));
 
           rows.push({
             coin: coinKey,
@@ -1370,7 +1497,6 @@
             pnl10
           });
         }
-
         return rows;
       }
 
@@ -1380,321 +1506,189 @@
         hs.recommendations = buildReconstructedRows(coinKey, state.horizon, state.trackerRange, state.lockAtSecRemaining);
       }
 
-      // --- Low-Latency Coinbase WebSocket + Active-Coin-First REST Fallback ---
-      function ingestQuoteTick(coinKey, price, bid, ask, nowMs = Date.now()) {
-        const cs = state.coins[coinKey];
-        if (!cs || !isFinite(price) || price <= 0) return;
-
-        const mid = (isFinite(bid) && isFinite(ask) && bid > 0 && ask > 0)
-          ? (bid + ask) / 2
-          : price;
-
-        // Seed all 25 slots on first tick or after a >15s feed gap so CDNA proxy responds immediately
-        if (cs.midpointBuffer.length === 0 || (nowMs - cs.lastTickMs) > 15000) {
-          cs.midpointBuffer = new Array(25).fill(mid);
-        } else {
-          cs.midpointBuffer.push(mid);
-          if (cs.midpointBuffer.length > 25) {
-            cs.midpointBuffer.shift();
-          }
+      // --- Canvas HiDPI Helper ---
+      function prepareHiDpiCanvas(canvas) {
+        if (!canvas) return null;
+        const rect = canvas.getBoundingClientRect();
+        const width = Math.max(10, Math.floor(rect.width));
+        const height = Math.max(10, Math.floor(rect.height));
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        if (canvas.width !== Math.floor(width * dpr) || canvas.height !== Math.floor(height * dpr)) {
+          canvas.width = Math.floor(width * dpr);
+          canvas.height = Math.floor(height * dpr);
         }
-
-        cs.spotPrice = price;
-        if (isFinite(bid) && bid > 0) cs.bestBid = bid;
-        if (isFinite(ask) && ask > 0) cs.bestAsk = ask;
-        cs.lastTickMs = nowMs;
-        cs.tickTimestamps.push(nowMs);
-        while (cs.tickTimestamps.length > 0 && nowMs - cs.tickTimestamps[0] > 5000) {
-          cs.tickTimestamps.shift();
-        }
-
-        const cdnaVal = computeCdnaTrimmedMidpoint(cs.midpointBuffer) || price;
-
-        HORIZON_KEYS.forEach((hk) => {
-          const hs = cs.horizons[hk];
-          const bounds = getHorizonBounds(hk);
-          if (!hs.strikePrice && bounds.startMs > 0) {
-            const savedManual = hs.manualStrikesByWindow && hs.manualStrikesByWindow[bounds.startMs];
-            if (isFinite(savedManual) && savedManual > 0) {
-              hs.strikePrice = savedManual;
-              hs.strikeUserEdited = true;
-              hs.strikeSource = 'manual';
-            } else {
-              hs.strikePrice = Number(cdnaVal.toFixed(COINS[coinKey].decimals));
-              hs.strikeSource = hk === '5M' ? 'cdna_open' : 'coinbase';
-            }
-          }
-
-          if (bounds.startMs > 0) {
-            const lastPt = hs.windowSeries[hs.windowSeries.length - 1];
-            if (!lastPt || nowMs - lastPt.t >= 1000) {
-              hs.windowSeries.push({ t: nowMs, price: cdnaVal });
-              if (hs.windowSeries.length > 950) {
-                hs.windowSeries.shift();
-              }
-            } else {
-              lastPt.price = cdnaVal;
-            }
-            evaluateCheckpointsForCoin(coinKey, hk, nowMs);
-          }
-        });
-
-        if (coinKey === state.activeCoin) {
-          scheduleRealtimeRender();
-        }
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, width, height };
       }
 
-      function connectCoinbaseWebSocket() {
-        if (state.wsSocket) {
-          try {
-            state.wsSocket.onclose = null;
-            state.wsSocket.close();
-          } catch (e) {
-            // Ignore close errors
-          }
-        }
-
-        try {
-          const ws = new WebSocket('wss://ws-feed.exchange.coinbase.com');
-          state.wsSocket = ws;
-
-          ws.onopen = () => {
-            state.wsConnected = true;
-            state.lastWsMessageMs = Date.now();
-            state.wsReconnectAttempts = 0;
-            const productIds = COIN_KEYS.map((k) => COINS[k].pair);
-            ws.send(JSON.stringify({
-              type: 'subscribe',
-              product_ids: productIds,
-              channels: ['ticker', 'heartbeat']
-            }));
-          };
-
-          ws.onmessage = (event) => {
-            state.lastWsMessageMs = Date.now();
-            let msg;
-            try {
-              msg = JSON.parse(event.data);
-            } catch (e) {
-              return;
-            }
-            if (msg.type === 'ticker' && msg.product_id) {
-              const coinKey = msg.product_id.split('-')[0];
-              if (COINS[coinKey]) {
-                ingestQuoteTick(
-                  coinKey,
-                  parseFloat(msg.price),
-                  parseFloat(msg.best_bid),
-                  parseFloat(msg.best_ask),
-                  state.lastWsMessageMs
-                );
-              }
-            }
-          };
-
-          ws.onerror = () => {
-            state.wsConnected = false;
-          };
-
-          ws.onclose = () => {
-            state.wsConnected = false;
-            const delay = Math.min(8000, 600 * Math.pow(1.5, state.wsReconnectAttempts++));
-            setTimeout(connectCoinbaseWebSocket, delay);
-          };
-        } catch (err) {
-          state.wsConnected = false;
-        }
-      }
-
-      async function pollRestTickerFallback() {
-        const nowMs = Date.now();
-        const wsHealthy = state.wsConnected && (nowMs - state.lastWsMessageMs) < 3200;
-        if (wsHealthy) return;
-
-        // Prioritize active coin on REST fallback
-        const activePair = COINS[state.activeCoin].pair;
-        try {
-          const res = await fetch(`https://api.exchange.coinbase.com/products/${activePair}/ticker`);
-          if (res.ok) {
-            const d = await res.json();
-            ingestQuoteTick(
-              state.activeCoin,
-              parseFloat(d.price),
-              parseFloat(d.bid),
-              parseFloat(d.ask),
-              Date.now()
-            );
-          }
-        } catch (e) {
-          // Ignore transient REST error
-        }
-      }
-
-      // --- Throttled 150ms requestAnimationFrame Renderer ---
+      // --- Live Terminal Rendering ---
       function scheduleRealtimeRender() {
         if (state.renderScheduled) return;
+        const now = performance.now();
+        const elapsed = now - state.lastRenderMs;
+        const waitMs = elapsed >= 150 ? 0 : 150 - elapsed;
+
         state.renderScheduled = true;
-        requestAnimationFrame(() => {
-          state.renderScheduled = false;
-          const now = performance.now();
-          if (now - state.lastRenderMs < 140) {
-            setTimeout(() => renderAllViews(), 140 - (now - state.lastRenderMs));
-            return;
-          }
-          state.lastRenderMs = now;
-          renderAllViews();
-        });
+        setTimeout(() => {
+          requestAnimationFrame(() => {
+            state.renderScheduled = false;
+            state.lastRenderMs = performance.now();
+            renderLiveTerminal();
+          });
+        }, waitMs);
       }
 
       function renderAllViews() {
-        const nowMs = Date.now();
-        syncWindowBoundaries(nowMs);
-        updateMiniCoinPrices();
+        renderLiveTerminal();
         updateHeaderTrackerPill();
-        if (state.activeTab === 'terminal') {
-          renderLiveTerminal(nowMs);
-        } else {
+        if (state.activeTab === 'tracker') {
           renderTrackerView();
         }
       }
 
-      function updateMiniCoinPrices() {
-        COIN_KEYS.forEach((k) => {
-          const el = document.getElementById(`mini-price-${k}`);
-          if (!el) return;
-          const cs = state.coins[k];
-          const val = computeCdnaTrimmedMidpoint(cs.midpointBuffer) || cs.spotPrice;
-          el.textContent = formatCoinPrice(val, k);
-        });
-      }
-
-      function renderLiveTerminal(nowMs = Date.now()) {
+      function renderLiveTerminal() {
         const coinKey = state.activeCoin;
         const hKey = state.horizon;
-        const coin = COINS[coinKey];
-        const hCfg = HORIZONS[hKey];
         const cs = state.coins[coinKey];
         const hs = getCoinHorizonState(coinKey, hKey);
+        const hCfg = HORIZONS[hKey];
         const bounds = getHorizonBounds(hKey);
+        const nowMs = Date.now();
+
+        // Update mini ticker prices across all 5 coins
+        COIN_KEYS.forEach((k) => {
+          const cObj = state.coins[k];
+          const pVal = computeCdnaTrimmedMidpoint(cObj.midpointBuffer) || cObj.spotPrice;
+          const el = document.getElementById(`mini-price-${k}`);
+          if (el) el.textContent = formatCoinPrice(pVal, k);
+        });
 
         // KPI 1: Spot & CDNA Proxy
         els.spotCardLabel.textContent = `${coinKey} CDNA Index Proxy`;
-        const cdnaVal = computeCdnaTrimmedMidpoint(cs.midpointBuffer) || cs.spotPrice;
-        els.cdnaProxyPrice.textContent = formatCoinPrice(cdnaVal, coinKey);
-        els.coinbaseSpotPrice.textContent = formatCoinPrice(cs.spotPrice, coinKey);
+        const tickAgeMs = cs.lastTickMs > 0 ? nowMs - cs.lastTickMs : 99999;
+        const ticksPerSec = (cs.tickTimestamps.length / 5).toFixed(1);
+        els.feedRateLabel.textContent = `Coinbase (${ticksPerSec}/s)`;
 
-        const tickRate = (cs.tickTimestamps.length / 5).toFixed(1);
-        const ageMs = cs.lastTickMs > 0 ? nowMs - cs.lastTickMs : 99999;
-        els.feedRateLabel.textContent = `Coinbase (${tickRate}/s)`;
-        if (ageMs < 2000) {
+        if (tickAgeMs < 2000) {
           els.feedLatencyDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
-        } else if (ageMs < 5000) {
+        } else if (tickAgeMs < 5000) {
           els.feedLatencyDot.className = 'w-2 h-2 rounded-full bg-amber-400';
         } else {
           els.feedLatencyDot.className = 'w-2 h-2 rounded-full bg-rose-500';
         }
 
-        // KPI 2: Target Strike
-        syncStrikeSourceUI(coinKey);
-        els.strikeWindowLabel.textContent = `Window: ${formatWindowRangeLabel(bounds.startMs, bounds.endMs)}`;
+        const cdnaVal = computeCdnaTrimmedMidpoint(cs.midpointBuffer) || cs.spotPrice;
+        els.cdnaProxyPrice.textContent = formatCoinPrice(cdnaVal, coinKey);
+        els.coinbaseSpotPrice.textContent = formatCoinPrice(cs.spotPrice, coinKey);
+        const usedMidCount = cs.midpointBuffer.length >= 5
+          ? cs.midpointBuffer.length - 2 * Math.floor(cs.midpointBuffer.length * 0.2)
+          : cs.midpointBuffer.length;
+        els.cdnaTrimCount.textContent = `${usedMidCount}/${cs.midpointBuffer.length} midpoints`;
 
         const strike = hs.strikePrice;
         if (cdnaVal && strike) {
           const delta = cdnaVal - strike;
           els.windowDeltaPill.textContent = formatSignedCoinDelta(delta, coinKey);
-          els.windowDeltaPill.className = `font-mono text-xs font-semibold px-2 py-0.5 rounded-lg tabular-nums ${
-            delta >= 0
-              ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-              : 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
-          }`;
+          els.windowDeltaPill.className = delta >= 0
+            ? 'font-mono text-xs font-semibold px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 tabular-nums'
+            : 'font-mono text-xs font-semibold px-2 py-0.5 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30 tabular-nums';
         } else {
           els.windowDeltaPill.textContent = '--';
         }
 
-        // KPI 3 & 4: Countdown, Buffer & Model Probability
+        // KPI 2: Target Strike
+        syncStrikeSourceUI(coinKey);
+
+        // KPI 3 & Model Settlement Odds
         const secRemaining = Math.max(0, (bounds.endMs - nowMs) / 1000);
-        const elapsedPct = Math.min(100, Math.max(0, ((hCfg.windowMs - secRemaining * 1000) / hCfg.windowMs) * 100));
-        els.countdownTitle.textContent = `${hCfg.label} Window Remaining`;
-        els.countdownTimer.textContent = formatCountdown(secRemaining);
-        els.windowProgressBar.style.width = `${elapsedPct.toFixed(1)}%`;
-        els.windowElapsedPct.textContent = `${elapsedPct.toFixed(0)}%`;
-
-        const primaryCp = hCfg.checkpoints.find((c) => c.primary) || hCfg.checkpoints[2];
-        els.primaryLockBadge.textContent = `${primaryCp.label} (${primaryCp.elapsedLabel})`;
-
         if (cdnaVal && strike) {
-          const snap = evaluateCallAtSnapshot(coinKey, strike, cdnaVal, cs.spotPrice, secRemaining, cs.annualVol);
-          const signedDist = cdnaVal - strike;
-          const bps = (signedDist / strike) * 10000;
-
-          els.strikeDistanceVal.textContent = formatSignedCoinDelta(signedDist, coinKey);
-          els.strikeDistanceVal.className = `font-mono text-2xl sm:text-[26px] font-bold tabular-nums ${
-            signedDist >= 0 ? 'text-emerald-300' : 'text-rose-300'
-          }`;
-          els.strikeDistanceBps.textContent = `${bps >= 0 ? '+' : ''}${bps.toFixed(1)} bps`;
+          const snap = evaluateCallAtSnapshot(coinKey, strike, cdnaVal, cs.spotPrice, Math.max(2, secRemaining), cs.annualVol);
+          els.strikeDistanceVal.textContent = formatCoinPrice(snap.absDiff, coinKey);
+          els.strikeDistanceBps.textContent = `${snap.bpsDiff.toFixed(1)} bps`;
           els.safeBufferRequired.textContent = formatCoinPrice(snap.safeBuffer, coinKey);
-          els.safeBufferFormula.textContent = `0.75σ + ${coin.spreadBps} bps`;
+          els.safeBufferFormula.textContent = `0.75σ + ${COINS[coinKey].spreadBps} bps`;
 
           if (snap.isSafeBuffer) {
-            els.bufferStatusBadge.textContent = 'SAFE BUFFER CLEARED';
+            els.bufferStatusBadge.textContent = 'SAFE BUFFER';
             els.bufferStatusBadge.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35';
           } else {
-            els.bufferStatusBadge.textContent = 'INSIDE BUFFER (SKIP)';
+            els.bufferStatusBadge.textContent = 'TIGHT / SKIP';
             els.bufferStatusBadge.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/35';
           }
 
-          // Model Settlement Odds
+          // Settlement Odds Card
           const upPct = snap.probUp * 100;
-          const downPct = (1 - snap.probUp) * 100;
+          const dnPct = snap.probDown * 100;
+          const bidUp = Math.min(9.95, Math.max(0.05, snap.probUp * 10));
+          const bidDn = Math.min(9.95, Math.max(0.05, snap.probDown * 10));
           els.probUpPct.textContent = `${upPct.toFixed(1)}%`;
-          els.probDownPct.textContent = `${downPct.toFixed(1)}%`;
-          els.fairBidUp.textContent = `Max Bid: ${formatDollars10(Math.min(9.85, Math.max(0.50, snap.probUp * 10)))}`;
-          els.fairBidDown.textContent = `Max Bid: ${formatDollars10(Math.min(9.85, Math.max(0.50, (1 - snap.probUp) * 10)))}`;
+          els.fairBidUp.textContent = `Max Bid: $${bidUp.toFixed(2)}`;
+          els.probDownPct.textContent = `${dnPct.toFixed(1)}%`;
+          els.fairBidDown.textContent = `Max Bid: $${bidDn.toFixed(2)}`;
           els.probSplitBar.style.width = `${upPct.toFixed(1)}%`;
+        }
 
-          // Locked Call Banner (KPI 4)
-          const lockBucket = hs.windowCheckpointLocks[bounds.startMs] || {};
-          const primaryLock = lockBucket[primaryCp.secRemaining];
-          if (primaryLock) {
-            if (state.trackerSafeOnly && !primaryLock.isSafeBuffer) {
-              els.lockedCallPill.textContent = 'CALL SKIPPED (BUFFER)';
-              els.lockedCallPill.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/35';
-              els.lockedCallAction.textContent = `Skipped @ ${primaryLock.lockedAtLabel}`;
-              els.lockedCallAction.className = 'font-mono text-xs font-bold text-amber-300 truncate';
-              els.lockedCallDetail.textContent = `Dist ${formatCoinPrice(primaryLock.absDist, coinKey)} < Buf ${formatCoinPrice(primaryLock.safeBuffer, coinKey)}`;
+        // KPI 4: Window Countdown & Auto-Advancing Checkpoint Pill
+        els.countdownTitle.textContent = `${hCfg.label} Window Remaining`;
+        els.countdownTimer.textContent = formatDurationMmSs(Math.ceil(secRemaining));
+        const elapsedPct = Math.min(100, Math.max(0, ((hCfg.windowMs - secRemaining * 1000) / hCfg.windowMs) * 100));
+        els.windowProgressBar.style.width = `${elapsedPct.toFixed(0)}%`;
+        els.windowElapsedPct.textContent = `${elapsedPct.toFixed(0)}%`;
+
+        const lockBucket = hs.windowCheckpointLocks[bounds.startMs] || {};
+        const nextUpcomingCp = hCfg.checkpoints.find((cp) => secRemaining > cp.secRemaining);
+        const reachedCps = hCfg.checkpoints.filter((cp) => secRemaining <= cp.secRemaining);
+        const latestReachedCp = reachedCps.length > 0 ? reachedCps[reachedCps.length - 1] : null;
+        const latestLock = latestReachedCp ? lockBucket[latestReachedCp.secRemaining] : null;
+
+        if (nextUpcomingCp) {
+          els.lockedCallPill.textContent = `AWAITING ${nextUpcomingCp.label}`;
+          els.lockedCallPill.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30';
+          els.lockedCallDetail.textContent = `Locks automatically at ${nextUpcomingCp.label}`;
+
+          if (latestLock) {
+            if (latestLock.isSafeBuffer) {
+              els.lockedCallAction.textContent = `${latestLock.lockedAtLabel}: BUY ${latestLock.side}`;
+              els.lockedCallAction.className = `font-mono text-xs font-bold truncate ${latestLock.side === 'UP' ? 'text-emerald-300' : 'text-rose-300'}`;
             } else {
-              els.lockedCallPill.textContent = `LOCKED @ ${primaryLock.lockedAtLabel}`;
-              els.lockedCallPill.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35';
-              els.lockedCallAction.textContent = `BUY ${primaryLock.side} ≤${formatDollars10(primaryLock.maxBid10)}`;
-              els.lockedCallAction.className = `font-mono text-xs font-bold truncate ${primaryLock.side === 'UP' ? 'text-emerald-300' : 'text-rose-300'}`;
-              els.lockedCallDetail.textContent = `${primaryLock.fairProbPct.toFixed(0)}% prob • CDNA ${formatCoinPrice(primaryLock.spotAtLock, coinKey)}`;
+              els.lockedCallAction.textContent = `${latestLock.lockedAtLabel}: SKIPPED`;
+              els.lockedCallAction.className = 'font-mono text-xs font-bold text-amber-300 truncate';
             }
-          } else {
-            els.lockedCallPill.textContent = `AWAITING ${primaryCp.label}`;
-            els.lockedCallPill.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30';
-            els.lockedCallAction.textContent = `Lean: ${snap.side} (${snap.fairProbPct.toFixed(0)}%)`;
+          } else if (cdnaVal && strike) {
+            const liveLean = evaluateCallAtSnapshot(coinKey, strike, cdnaVal, cs.spotPrice, Math.max(2, secRemaining), cs.annualVol);
+            els.lockedCallAction.textContent = `Lean: ${liveLean.side} (${liveLean.fairProbPct.toFixed(0)}%)`;
             els.lockedCallAction.className = 'font-mono text-xs font-bold text-sky-300 truncate';
-            els.lockedCallDetail.textContent = `Locks automatically at ${primaryCp.label}`;
+          }
+        } else if (latestLock) {
+          if (latestLock.isSafeBuffer) {
+            els.lockedCallPill.textContent = `LOCKED @ ${latestLock.lockedAtLabel}`;
+            els.lockedCallPill.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35';
+            els.lockedCallAction.textContent = `BUY ${latestLock.side} ≤$${latestLock.maxBid10.toFixed(2)}`;
+            els.lockedCallAction.className = `font-mono text-xs font-bold truncate ${latestLock.side === 'UP' ? 'text-emerald-300' : 'text-rose-300'}`;
+            els.lockedCallDetail.textContent = `Final lock ${latestLock.lockedAtLabel} (${latestLock.fairProbPct.toFixed(0)}% odds)`;
+          } else {
+            els.lockedCallPill.textContent = 'CALL SKIPPED (BUFFER)';
+            els.lockedCallPill.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/35';
+            els.lockedCallAction.textContent = 'NO TRADE — TIGHT';
+            els.lockedCallAction.className = 'font-mono text-xs font-bold text-amber-300 truncate';
+            els.lockedCallDetail.textContent = `All ${hCfg.label} checkpoints below Safe Buffer`;
           }
         }
 
-        // Volatility Panel
+        // Volatility Slider & Regime Pill
         const volPct = Math.round(cs.annualVol * 100);
         els.volSliderLabel.textContent = `${coinKey} Implied Annual Vol (σ):`;
         els.volValueDisplay.textContent = `${volPct}%`;
         els.volSlider.value = volPct;
-        els.volModeToggle.textContent = cs.volAuto ? 'AUTO σ' : 'MANUAL σ';
-        els.volModeToggle.className = cs.volAuto
-          ? 'px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-sky-500/15 text-sky-300 border border-sky-500/35 hover:bg-sky-500/25 transition-colors'
-          : 'px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/35 hover:bg-amber-500/25 transition-colors';
 
-        if (volPct < 42) {
+        if (volPct < 35) {
           els.volRegimeBadge.textContent = 'CALM';
           els.volRegimeBadge.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30';
-        } else if (volPct < 68) {
+        } else if (volPct <= 65) {
           els.volRegimeBadge.textContent = 'NORMAL';
           els.volRegimeBadge.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
-        } else if (volPct < 95) {
+        } else if (volPct <= 100) {
           els.volRegimeBadge.textContent = 'ELEVATED';
           els.volRegimeBadge.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30';
         } else {
@@ -1705,90 +1699,84 @@
         const r1h = cs.realizedVol1h ? `${Math.round(cs.realizedVol1h * 100)}%` : '--%';
         const r24h = cs.realizedVol24h ? `${Math.round(cs.realizedVol24h * 100)}%` : '--%';
         els.volRealizedBreakdown.textContent = `1h: ${r1h} • 24h: ${r24h}`;
+        els.volModeToggle.textContent = cs.volAuto ? 'AUTO σ' : 'MANUAL σ';
+        els.volModeToggle.className = cs.volAuto
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-sky-500/15 text-sky-300 border border-sky-500/35 hover:bg-sky-500/25 transition-colors'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/35 hover:bg-amber-500/25 transition-colors';
 
-        // Render Checkpoint Table & Trajectory Chart
-        renderCheckpointLocksTable(coinKey, hKey);
+        // Render Checkpoint Table, Trajectory Chart & Settlement Odds Chart
+        renderCheckpointLocksTable(coinKey, hKey, nowMs);
         els.chartPanelTitle.textContent = `Real-Time Trajectory & 1σ Diffusion Cone (${hCfg.label})`;
         renderTrajectoryChart(coinKey, hKey, nowMs);
+        renderSettlementOddsChart(coinKey, hKey, nowMs);
       }
 
-      function renderCheckpointLocksTable(coinKey, hKey) {
-        const hCfg = HORIZONS[hKey];
+      function renderCheckpointLocksTable(coinKey, hKey, nowMs) {
         const hs = getCoinHorizonState(coinKey, hKey);
+        const hCfg = HORIZONS[hKey];
         const bounds = getHorizonBounds(hKey);
-        const lockBucket = (hs && hs.windowCheckpointLocks[bounds.startMs]) || {};
+        if (!hs) return;
+
+        const secRemaining = Math.max(0, (bounds.endMs - nowMs) / 1000);
+        const lockBucket = hs.windowCheckpointLocks[bounds.startMs] || {};
+        const primaryCp = hCfg.checkpoints.find((c) => c.primary) || hCfg.checkpoints[2];
+        els.primaryLockBadge.textContent = `${primaryCp.label} (${primaryCp.elapsedLabel})`;
+
         let skippedCount = 0;
-
-        els.checkpointSubtitle.textContent = `${hCfg.label} 4-interval window snapshots`;
-
         els.checkpointTableBody.innerHTML = hCfg.checkpoints.map((cp) => {
-          const item = lockBucket[cp.secRemaining];
-          const primaryTag = cp.primary
-            ? '<span class="ml-1 text-[9px] px-1 rounded bg-sky-500/15 text-sky-300">PRI</span>'
-            : '';
+          const locked = lockBucket[cp.secRemaining];
+          const markCls = cp.primary ? 'text-sky-300 font-bold' : 'text-slate-200 font-semibold';
 
-          if (!item) {
+          if (!locked) {
+            const secsUntilCp = Math.max(0, Math.ceil(secRemaining - cp.secRemaining));
             return `
-              <tr class="text-slate-400">
-                <td class="py-2.5 pr-2 font-semibold text-slate-200">${cp.label}${primaryTag}</td>
-                <td class="py-2.5 px-2"><span class="px-1.5 py-0.5 rounded text-[10px] bg-slate-800 text-slate-400">PENDING</span></td>
-                <td class="py-2.5 px-2">--</td>
-                <td class="py-2.5 pl-2 text-right">--</td>
+              <tr class="${cp.primary ? 'bg-sky-500/5' : ''}">
+                <td class="py-2.5 pr-2 ${markCls}">${cp.label}</td>
+                <td class="py-2.5 px-2">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-800/90 text-slate-300 border border-slate-700/80 tabular-nums">
+                    ${formatDurationMmSs(secsUntilCp)}
+                  </span>
+                </td>
+                <td class="py-2.5 px-2 text-slate-500">--</td>
+                <td class="py-2.5 pl-2 text-right text-slate-500">--</td>
               </tr>
             `;
           }
 
-          const isSkipped = !item.isSafeBuffer;
-          if (isSkipped) skippedCount++;
-
-          if (isSkipped) {
-            const tip = `Distance ${formatCoinPrice(item.absDist, coinKey)} < Safe Buffer ${formatCoinPrice(item.safeBuffer, coinKey)}`;
+          if (!locked.isSafeBuffer) {
+            skippedCount++;
             return `
-              <tr class="bg-amber-500/5" title="${tip}">
-                <td class="py-2.5 pr-2 font-semibold text-slate-200">${cp.label}${primaryTag}</td>
-                <td class="py-2.5 px-2"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/35">SKIPPED</span></td>
-                <td class="py-2.5 px-2 text-slate-500 line-through">${item.side}</td>
-                <td class="py-2.5 pl-2 text-right text-amber-300/90 text-[11px]">&lt;${formatCoinPrice(item.safeBuffer, coinKey)} Buf</td>
+              <tr class="${cp.primary ? 'bg-sky-500/5' : ''}">
+                <td class="py-2.5 pr-2 ${markCls}">${cp.label}</td>
+                <td class="py-2.5 px-2">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/35">
+                    SKIPPED
+                  </span>
+                </td>
+                <td class="py-2.5 px-2 text-slate-400">TIGHT</td>
+                <td class="py-2.5 pl-2 text-right text-slate-400 tabular-nums">Buf ${formatCoinPrice(locked.safeBuffer, coinKey)}</td>
               </tr>
             `;
           }
 
-          const sideCls = item.side === 'UP' ? 'text-emerald-300 font-bold' : 'text-rose-300 font-bold';
+          const sideCls = locked.side === 'UP' ? 'text-emerald-300 font-bold' : 'text-rose-300 font-bold';
           return `
-            <tr>
-              <td class="py-2.5 pr-2 font-semibold text-slate-200">${cp.label}${primaryTag}</td>
-              <td class="py-2.5 px-2"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">LOCKED</span></td>
-              <td class="py-2.5 px-2 ${sideCls}">${item.side} (${item.fairProbPct.toFixed(0)}%)</td>
-              <td class="py-2.5 pl-2 text-right text-slate-200">≤${formatDollars10(item.maxBid10)}</td>
+            <tr class="${cp.primary ? 'bg-sky-500/5' : ''}">
+              <td class="py-2.5 pr-2 ${markCls}">${cp.label}</td>
+              <td class="py-2.5 px-2">
+                <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
+                  LOCKED
+                </span>
+              </td>
+              <td class="py-2.5 px-2 ${sideCls}">BUY ${locked.side}</td>
+              <td class="py-2.5 pl-2 text-right text-slate-200 tabular-nums">Max $${locked.maxBid10.toFixed(2)}</td>
             </tr>
           `;
         }).join('');
 
-        els.checkpointSkipCounter.textContent = skippedCount > 0
-          ? `${skippedCount} Skipped (Buffer)`
-          : '0 Skipped';
-        els.checkpointSkipCounter.className = skippedCount > 0
-          ? 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/35'
-          : 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700/80';
+        els.checkpointSkipCounter.textContent = `${skippedCount} Skipped`;
       }
 
-      // --- Canvas Sizing Helper ---
-      function prepareHiDpiCanvas(canvas) {
-        if (!canvas) return null;
-        const rect = canvas.getBoundingClientRect();
-        const width = Math.max(10, Math.floor(rect.width));
-        const height = Math.max(10, Math.floor(rect.height));
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
-          canvas.width = width * dpr;
-          canvas.height = height * dpr;
-        }
-        const ctx = canvas.getContext('2d');
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        return { ctx, width, height };
-      }
-
-      // --- Real-Time Trajectory & 1σ Cone Chart ---
       function renderTrajectoryChart(coinKey, hKey, nowMs) {
         const setup = prepareHiDpiCanvas(els.trajectoryCanvas);
         if (!setup) return;
@@ -1806,97 +1794,141 @@
           ctx.fillStyle = '#64748b';
           ctx.font = '12px JetBrains Mono, monospace';
           ctx.textAlign = 'center';
-          ctx.fillText('Connecting to Coinbase live feed...', width / 2, height / 2);
+          ctx.fillText('Connecting to live Coinbase stream...', width / 2, height / 2);
           return;
         }
+
+        const secRemaining = Math.max(2, (bounds.endMs - nowMs) / 1000);
+        const snap = evaluateCallAtSnapshot(coinKey, strike, cdnaVal, cs.spotPrice, secRemaining, cs.annualVol);
+        const tYearsRem = secRemaining / (365 * 24 * 3600);
+        const sigmaMove = cdnaVal * cs.annualVol * Math.sqrt(tYearsRem);
+
+        const seriesPrices = hs.windowSeries.flatMap((pt) => [pt.price, pt.spot || pt.price]);
+        const allCandidates = [
+          ...seriesPrices,
+          cdnaVal,
+          cs.spotPrice || cdnaVal,
+          strike,
+          strike + snap.safeBuffer,
+          strike - snap.safeBuffer,
+          cdnaVal + sigmaMove * 1.15,
+          cdnaVal - sigmaMove * 1.15
+        ].filter((v) => isFinite(v) && v > 0);
+
+        let minP = Math.min(...allCandidates);
+        let maxP = Math.max(...allCandidates);
+        const padSpan = Math.max((maxP - minP) * 0.14, strike * 0.0004);
+        minP -= padSpan;
+        maxP += padSpan;
 
         const padL = 14;
         const padR = 72;
         const padT = 18;
         const padB = 26;
-        const plotW = Math.max(40, width - padL - padR);
-        const plotH = Math.max(40, height - padT - padB);
+        const plotW = Math.max(60, width - padL - padR);
+        const plotH = Math.max(50, height - padT - padB);
 
-        const secRemaining = Math.max(5, (bounds.endMs - nowMs) / 1000);
-        const tRemYears = secRemaining / (365.25 * 24 * 3600);
-        const sigmaEnd = cdnaVal * cs.annualVol * Math.sqrt(tRemYears);
-        const safeBuf = computeDynamicSafeBuffer(coinKey, strike, secRemaining, cs.annualVol);
-
-        const prices = [strike, cdnaVal, strike + safeBuf * 1.25, strike - safeBuf * 1.25, cdnaVal + sigmaEnd * 1.35, cdnaVal - sigmaEnd * 1.35];
-        hs.windowSeries.forEach((pt) => prices.push(pt.price));
-
-        let minP = Math.min(...prices);
-        let maxP = Math.max(...prices);
-        const span = Math.max(maxP - minP, strike * 0.0005);
-        minP -= span * 0.1;
-        maxP += span * 0.1;
-
-        const xForMs = (ms) => padL + ((ms - bounds.startMs) / hCfg.windowMs) * plotW;
+        const xForMs = (t) => padL + ((t - bounds.startMs) / hCfg.windowMs) * plotW;
         const yForPrice = (p) => padT + ((maxP - p) / (maxP - minP)) * plotH;
+        const xNow = Math.min(padL + plotW, Math.max(padL, xForMs(nowMs)));
+        const xEnd = padL + plotW;
 
-        // Horizontal grid & right Y-axis labels
+        // Horizontal Gridlines & Right Y-Axis Price Labels
         ctx.strokeStyle = 'rgba(51, 65, 85, 0.35)';
         ctx.lineWidth = 1;
         ctx.font = '10px JetBrains Mono, monospace';
         ctx.fillStyle = '#94a3b8';
         ctx.textAlign = 'left';
 
-        const steps = 4;
-        for (let i = 0; i <= steps; i++) {
-          const p = minP + ((maxP - minP) * i) / steps;
+        for (let i = 0; i <= 4; i++) {
+          const p = minP + ((maxP - minP) * i) / 4;
           const y = yForPrice(p);
           ctx.beginPath();
           ctx.moveTo(padL, y);
-          ctx.lineTo(padL + plotW, y);
+          ctx.lineTo(xEnd, y);
           ctx.stroke();
-          ctx.fillText(formatCoinPrice(p, coinKey), padL + plotW + 6, y + 3);
+          ctx.fillText(formatCoinPrice(p, coinKey), xEnd + 8, y + 3);
         }
 
-        // Safe Buffer Shaded Band around Strike
-        const yBufTop = yForPrice(strike + safeBuf);
-        const yBufBot = yForPrice(strike - safeBuf);
+        // Safe Buffer Shaded Band Around Target Strike
+        const yBufTop = yForPrice(strike + snap.safeBuffer);
+        const yBufBot = yForPrice(strike - snap.safeBuffer);
         ctx.fillStyle = 'rgba(16, 185, 129, 0.09)';
         ctx.fillRect(padL, yBufTop, plotW, Math.max(2, yBufBot - yBufTop));
 
-        // Strike Dashed Line
+        // Vertical Checkpoint Lines & Labels
+        hCfg.checkpoints.forEach((cp) => {
+          const cpMs = bounds.endMs - cp.secRemaining * 1000;
+          const xCp = xForMs(cpMs);
+          ctx.save();
+          ctx.strokeStyle = cp.primary ? 'rgba(56, 189, 248, 0.45)' : 'rgba(100, 116, 139, 0.28)';
+          ctx.setLineDash([2, 3]);
+          ctx.beginPath();
+          ctx.moveTo(xCp, padT);
+          ctx.lineTo(xCp, padT + plotH);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = cp.primary ? '#38bdf8' : '#64748b';
+          ctx.font = '9px JetBrains Mono, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(cp.label, xCp, padT + plotH + 15);
+        });
+
+        // Target Strike Dashed Line
         const yStrike = yForPrice(strike);
         ctx.save();
         ctx.strokeStyle = '#fbbf24';
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.4;
         ctx.setLineDash([5, 4]);
         ctx.beginPath();
         ctx.moveTo(padL, yStrike);
-        ctx.lineTo(padL + plotW, yStrike);
+        ctx.lineTo(xEnd, yStrike);
         ctx.stroke();
         ctx.restore();
 
-        // Forward 1σ Cone from Now to Window End
-        const xNow = Math.min(padL + plotW, Math.max(padL, xForMs(nowMs)));
-        const yNow = yForPrice(cdnaVal);
-        const xEnd = padL + plotW;
-        const yConeTop = yForPrice(cdnaVal + sigmaEnd);
-        const yConeBot = yForPrice(cdnaVal - sigmaEnd);
+        // Forward 1σ Diffusion Cone from xNow to xEnd
+        if (xEnd > xNow + 2) {
+          const yNow = yForPrice(cdnaVal);
+          const yConeTop = yForPrice(cdnaVal + sigmaMove);
+          const yConeBot = yForPrice(cdnaVal - sigmaMove);
 
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.11)';
-        ctx.beginPath();
-        ctx.moveTo(xNow, yNow);
-        ctx.lineTo(xEnd, yConeTop);
-        ctx.lineTo(xEnd, yConeBot);
-        ctx.closePath();
-        ctx.fill();
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.11)';
+          ctx.beginPath();
+          ctx.moveTo(xNow, yNow);
+          ctx.lineTo(xEnd, yConeTop);
+          ctx.lineTo(xEnd, yConeBot);
+          ctx.closePath();
+          ctx.fill();
 
-        // Forward Center Drift Projection Line
-        ctx.save();
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
-        ctx.setLineDash([3, 3]);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(xNow, yNow);
+          ctx.lineTo(xEnd, yNow);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Build Trajectory Points
+        const pts = hs.windowSeries.length > 0
+          ? [...hs.windowSeries, { t: nowMs, price: cdnaVal, spot: cs.spotPrice || cdnaVal }]
+          : [{ t: bounds.startMs, price: strike, spot: strike }, { t: nowMs, price: cdnaVal, spot: cs.spotPrice || cdnaVal }];
+
+        // Coinbase Spot Trajectory Path (Violet)
+        ctx.strokeStyle = '#c084fc';
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.moveTo(xNow, yNow);
-        ctx.lineTo(xEnd, yNow);
+        pts.forEach((pt, idx) => {
+          const x = Math.min(xNow, Math.max(padL, xForMs(pt.t)));
+          const y = yForPrice(pt.spot || pt.price);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
         ctx.stroke();
-        ctx.restore();
 
-        // Historical Window CDNA Path
-        const pts = hs.windowSeries.length > 0 ? hs.windowSeries : [{ t: bounds.startMs, price: strike }, { t: nowMs, price: cdnaVal }];
+        // CDNA Trimmed-Midpoint Proxy Path (Sky Blue)
         ctx.strokeStyle = '#38bdf8';
         ctx.lineWidth = 2.2;
         ctx.beginPath();
@@ -1906,15 +1938,88 @@
           if (idx === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         });
-        ctx.lineTo(xNow, yNow);
         ctx.stroke();
 
-        // Checkpoint Vertical Markers
+        // Live Endpoint Dots
+        if (cs.spotPrice) {
+          ctx.fillStyle = '#c084fc';
+          ctx.beginPath();
+          ctx.arc(xNow, yForPrice(cs.spotPrice), 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(xNow, yForPrice(cdnaVal), 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#060b16';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      function renderSettlementOddsChart(coinKey, hKey, nowMs) {
+        const setup = prepareHiDpiCanvas(els.oddsChartCanvas);
+        if (!setup) return;
+        const { ctx, width, height } = setup;
+        ctx.clearRect(0, 0, width, height);
+
+        const cs = state.coins[coinKey];
+        const hs = getCoinHorizonState(coinKey, hKey);
+        const hCfg = HORIZONS[hKey];
+        const bounds = getHorizonBounds(hKey);
+        const strike = hs.strikePrice;
+        const cdnaVal = computeCdnaTrimmedMidpoint(cs.midpointBuffer) || cs.spotPrice;
+
+        if (!strike || !cdnaVal || bounds.startMs <= 0) {
+          ctx.fillStyle = '#64748b';
+          ctx.font = '11px JetBrains Mono, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('Awaiting live odds stream...', width / 2, height / 2);
+          return;
+        }
+
+        const padL = 10;
+        const padR = 38;
+        const padT = 12;
+        const padB = 18;
+        const plotW = Math.max(40, width - padL - padR);
+        const plotH = Math.max(30, height - padT - padB);
+
+        const xForMs = (t) => padL + ((t - bounds.startMs) / hCfg.windowMs) * plotW;
+        const yForProb = (p) => padT + (1 - Math.min(1, Math.max(0, p))) * plotH;
+        const xNow = Math.min(padL + plotW, Math.max(padL, xForMs(nowMs)));
+
+        // Horizontal Probability Gridlines (0%, 25%, 50%, 75%, 100%)
+        ctx.font = '9px JetBrains Mono, monospace';
+        ctx.textAlign = 'left';
+        [0, 0.25, 0.5, 0.75, 1].forEach((lvl) => {
+          const y = yForProb(lvl);
+          ctx.save();
+          if (lvl === 0.5) {
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+            ctx.setLineDash([3, 3]);
+          } else {
+            ctx.strokeStyle = 'rgba(51, 65, 85, 0.28)';
+          }
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(padL + plotW, y);
+          ctx.stroke();
+          ctx.restore();
+
+          if (lvl === 0 || lvl === 0.5 || lvl === 1) {
+            ctx.fillStyle = lvl === 0.5 ? '#94a3b8' : '#64748b';
+            ctx.fillText(`${Math.round(lvl * 100)}%`, padL + plotW + 5, y + 3);
+          }
+        });
+
+        // Vertical Checkpoint Markers
         hCfg.checkpoints.forEach((cp) => {
           const cpMs = bounds.endMs - cp.secRemaining * 1000;
           const xCp = xForMs(cpMs);
           ctx.save();
-          ctx.strokeStyle = cp.primary ? 'rgba(56, 189, 248, 0.45)' : 'rgba(100, 116, 139, 0.25)';
+          ctx.strokeStyle = cp.primary ? 'rgba(56, 189, 248, 0.38)' : 'rgba(100, 116, 139, 0.22)';
           ctx.setLineDash([2, 3]);
           ctx.beginPath();
           ctx.moveTo(xCp, padT);
@@ -1922,19 +2027,77 @@
           ctx.stroke();
           ctx.restore();
 
-          ctx.fillStyle = cp.primary ? '#7dd3fc' : '#64748b';
-          ctx.font = '9px JetBrains Mono, monospace';
+          ctx.fillStyle = cp.primary ? '#38bdf8' : '#64748b';
+          ctx.font = '8px JetBrains Mono, monospace';
           ctx.textAlign = 'center';
-          ctx.fillText(cp.label, xCp, padT + plotH + 14);
+          ctx.fillText(cp.label.replace('T-', ''), xCp, padT + plotH + 12);
         });
 
-        // Live CDNA Point Marker
-        ctx.fillStyle = '#38bdf8';
+        // Build Probability Series Across Active Window
+        const secNow = Math.max(3, (bounds.endMs - nowMs) / 1000);
+        const liveSnap = evaluateCallAtSnapshot(coinKey, strike, cdnaVal, cs.spotPrice, secNow, cs.annualVol);
+        const oddsPts = [];
+
+        if (hs.windowSeries.length > 0) {
+          hs.windowSeries.forEach((pt) => {
+            const remSec = Math.max(3, (bounds.endMs - pt.t) / 1000);
+            const snap = evaluateCallAtSnapshot(coinKey, strike, pt.price, pt.spot || pt.price, remSec, cs.annualVol);
+            oddsPts.push({ t: pt.t, probUp: snap.probUp });
+          });
+        } else {
+          oddsPts.push({ t: bounds.startMs, probUp: 0.5 });
+        }
+        oddsPts.push({ t: nowMs, probUp: liveSnap.probUp });
+
+        // Subtle Emerald Area Under UP Probability Curve
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.08)';
         ctx.beginPath();
-        ctx.arc(xNow, yNow, 4.5, 0, Math.PI * 2);
+        ctx.moveTo(Math.min(xNow, Math.max(padL, xForMs(oddsPts[0].t))), yForProb(0));
+        oddsPts.forEach((pt) => {
+          ctx.lineTo(Math.min(xNow, Math.max(padL, xForMs(pt.t))), yForProb(pt.probUp));
+        });
+        ctx.lineTo(xNow, yForProb(0));
+        ctx.closePath();
+        ctx.fill();
+
+        // DOWN Probability Curve (Rose)
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        oddsPts.forEach((pt, idx) => {
+          const x = Math.min(xNow, Math.max(padL, xForMs(pt.t)));
+          const y = yForProb(1 - pt.probUp);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        // UP Probability Curve (Emerald)
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 2.1;
+        ctx.beginPath();
+        oddsPts.forEach((pt, idx) => {
+          const x = Math.min(xNow, Math.max(padL, xForMs(pt.t)));
+          const y = yForProb(pt.probUp);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        // Live Endpoint Markers
+        const yDownNow = yForProb(1 - liveSnap.probUp);
+        ctx.fillStyle = '#fb7185';
+        ctx.beginPath();
+        ctx.arc(xNow, yDownNow, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        const yUpNow = yForProb(liveSnap.probUp);
+        ctx.fillStyle = '#34d399';
+        ctx.beginPath();
+        ctx.arc(xNow, yUpNow, 3.8, 0, Math.PI * 2);
         ctx.fill();
         ctx.strokeStyle = '#060b16';
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.2;
         ctx.stroke();
       }
 
@@ -2139,7 +2302,7 @@
         renderTrackerChart(rows, metrics);
 
         // Outcome Filtering & Pagination for Audit Log
-        let filteredRows = [...rows].reverse(); // newest first
+        let filteredRows = [...rows].reverse();
         if (state.trackerOutcomeFilter === 'hit') {
           filteredRows = filteredRows.filter((r) => r.status === 'HIT');
         } else if (state.trackerOutcomeFilter === 'miss') {
@@ -2686,6 +2849,7 @@
         // Tracker Chart Mode Toggle
         els.chartModeEquity.addEventListener('click', () => {
           state.trackerChartMode = 'equity';
+          state.trackerChartHoverIdx = -1;
           els.chartModeEquity.className = 'px-3 py-1 rounded-lg text-xs font-mono font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40';
           els.chartModeRanges.className = 'px-3 py-1 rounded-lg text-xs font-mono font-semibold text-slate-400 hover:text-white';
           renderTrackerView();
@@ -2693,36 +2857,48 @@
 
         els.chartModeRanges.addEventListener('click', () => {
           state.trackerChartMode = 'ranges';
+          state.trackerChartHoverIdx = -1;
           els.chartModeRanges.className = 'px-3 py-1 rounded-lg text-xs font-mono font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40';
           els.chartModeEquity.className = 'px-3 py-1 rounded-lg text-xs font-mono font-semibold text-slate-400 hover:text-white';
           renderTrackerView();
         });
 
-        // Interactive Hover & Click on Tracker Canvas
-        function handleTrackerCanvasPointer(clientX, isClick = false) {
+        function handleTrackerCanvasPointer(clientX, isClick) {
           const rect = els.trackerChartCanvas.getBoundingClientRect();
           const x = clientX - rect.left;
+          if (!state.trackerChartHitboxes || state.trackerChartHitboxes.length === 0) return;
 
           if (state.trackerChartMode === 'equity') {
-            if (state.trackerChartHitboxes.length === 0) return;
-            let closestIdx = -1;
+            let bestIdx = -1;
             let bestDist = Infinity;
             state.trackerChartHitboxes.forEach((hb, i) => {
               const d = Math.abs(hb.x - x);
               if (d < bestDist) {
                 bestDist = d;
-                closestIdx = i;
+                bestIdx = i;
               }
             });
-            if (closestIdx !== state.trackerChartHoverIdx) {
-              state.trackerChartHoverIdx = closestIdx;
+            if (bestIdx !== -1 && bestDist <= 28 && state.trackerChartHoverIdx !== bestIdx) {
+              state.trackerChartHoverIdx = bestIdx;
               renderTrackerView();
             }
-          } else if (isClick) {
+          } else {
             const hit = state.trackerChartHitboxes.find((hb) => x >= hb.x1 && x <= hb.x2);
-            if (hit && hit.rangeKey) {
-              const btn = document.querySelector(`.range-btn[data-range="${hit.rangeKey}"]`);
-              if (btn) btn.click();
+            if (hit && isClick && hit.rangeKey && hit.rangeKey !== state.trackerRange) {
+              state.trackerRange = hit.rangeKey;
+              state.trackerPage = 1;
+              state.trackerChartHoverIdx = -1;
+              document.querySelectorAll('.range-btn').forEach((b) => {
+                const active = b.dataset.range === state.trackerRange;
+                b.className = active
+                  ? 'range-btn px-3 py-1.5 rounded-xl text-xs font-mono font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40'
+                  : 'range-btn px-3 py-1.5 rounded-xl text-xs font-mono font-bold bg-slate-900/80 text-slate-400 border border-slate-800 hover:text-white';
+              });
+              const targetCoins = state.trackerCoinFilter === 'ALL' ? COIN_KEYS : [state.trackerCoinFilter];
+              Promise.allSettled(
+                targetCoins.map((k) => fetchHistoricalCandlesForCoin(k, state.trackerRange, false))
+              ).then(() => renderTrackerView());
+              renderTrackerView();
             }
           }
         }
