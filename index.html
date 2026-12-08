@@ -60,27 +60,27 @@
   <!-- Toast Notification Banner -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
 
-  <!-- Top Navigation & Market Bar -->
-  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-[#060b16]/95 backdrop-blur-md">
-    <div class="max-w-[1440px] mx-auto px-3 sm:px-6 py-3 flex flex-col gap-3">
+  <!-- Top Navigation & Multi-Coin / Horizon Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-[#060b16]/90 backdrop-blur-md">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-6 py-3 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <!-- Brand & Horizon Switcher (5M first, then 15M) -->
-        <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
-          <div class="flex items-center gap-2">
-            <div class="w-8 h-8 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400 font-mono font-bold text-sm">
-              CD
+        <!-- Brand & Global 5M / 15M Horizon Switcher (5M in front of 15M) -->
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-sky-500/15 border border-sky-400/40 flex items-center justify-center font-mono text-xs font-extrabold text-sky-300">
+              5/15
             </div>
             <div>
               <div class="flex items-center gap-2">
                 <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">Crypto Prediction Analyst</h1>
-                <span class="px-1.5 py-0.5 text-[10px] font-mono font-semibold rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30">v1.2</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-800 text-slate-300 border border-slate-700/80">v1.2</span>
               </div>
-              <p class="text-[11px] text-slate-400 hidden sm:block">CDNA Trimmed-Midpoint Proxy • $10.00 Binary Contract Engine</p>
+              <p class="text-[11px] text-slate-400 hidden sm:block">Real-Time Binary Event Contract Terminal ($10.00 Scale)</p>
             </div>
           </div>
 
           <!-- Global Horizon Switcher: 5M in front of 15M -->
-          <div class="inline-flex items-center p-1 rounded-xl bg-slate-900/90 border border-slate-800" role="group" aria-label="Contract Horizon">
+          <div class="inline-flex items-center p-1 rounded-xl bg-slate-900/90 border border-slate-800" role="group" aria-label="Market Horizon">
             <button id="header-horizon-5m" type="button" data-horizon="5M" class="horizon-btn px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-all bg-sky-500 text-slate-950 shadow-sm">
               5M
             </button>
@@ -174,13 +174,13 @@
           </div>
         </div>
 
-        <!-- KPI 2: Target Strike Price (Polymarket US / Boundary Auto-Sync + Protected Manual Override) -->
+        <!-- KPI 2: Target Strike Price (Polymarket US Default + Protected Manual Override) -->
         <div id="strike-card" class="glass-card rounded-2xl p-4 flex flex-col justify-between gap-2">
           <div class="flex items-center justify-between gap-2">
             <label for="strike-input" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Target Strike Price</label>
             <div class="flex items-center gap-1.5">
               <span id="strike-source-badge" class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30">
-                CDNA 5M OPEN
+                POLYMARKET SYNC
               </span>
               <button id="strike-autosync-btn" type="button" class="hidden px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 transition-colors">
                 Auto-Sync
@@ -200,7 +200,7 @@
           </div>
           <div class="flex items-center justify-between text-[11px] font-mono text-slate-400 pt-1 border-t border-slate-800/70">
             <span id="strike-window-label">Window: --:-- – --:--</span>
-            <span id="strike-sub-note" class="text-slate-400 truncate max-w-[165px]">Boundary open locked</span>
+            <span id="strike-sub-note" class="text-slate-400 truncate max-w-[165px]">Awaiting Polymarket...</span>
           </div>
         </div>
 
@@ -246,7 +246,7 @@
         </div>
       </div>
 
-      <!-- Main Split Workspace: Trajectory Canvas + Checkpoint Locks & Settlement Odds -->
+      <!-- Main Split Workspace: Trajectory Canvas + Settlement Odds & Checkpoint Locks -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <!-- Left Column: Trajectory Chart & Auto-Calibrated Realized Volatility -->
         <div class="lg:col-span-8 glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4">
@@ -288,7 +288,7 @@
           </div>
         </div>
 
-        <!-- Right Column: Implied Settlement Odds & Multi-Interval Checkpoint Locks -->
+        <!-- Right Column: Implied Settlement Odds (Top) & Multi-Interval Checkpoint Locks (Bottom) -->
         <div class="lg:col-span-4 flex flex-col gap-4">
           <!-- Implied Settlement Probability & $10.00 Contract Pricing -->
           <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
@@ -619,8 +619,11 @@
         return {
           strikePrice: null,
           strikeUserEdited: false,
-          strikeSource: 'coinbase',
+          strikeSource: 'polymarket_us',
+          polymarketStamped: false,
+          polymarketNoMarket: false,
           polymarketSlug: '',
+          polymarketStrikesByWindow: {},
           windowSeries: [],
           windowCheckpointLocks: {},
           manualStrikesByWindow: {},
@@ -629,32 +632,32 @@
         };
       }
 
-      // --- Global Application State (Defaults to 5M Market) ---
+      // --- Central Application State (Defaulting to 5M Horizon) ---
       const state = {
         activeCoin: 'BTC',
         horizon: '5M',
         activeTab: 'terminal',
-        trackerCoinFilter: 'BTC',
-        trackerRange: 'today',
-        trackerSafeOnly: true,
-        trackerOutcomeFilter: 'all',
-        trackerChartMode: 'equity',
-        trackerPage: 1,
-        trackerPageSize: 20,
         lockAtSecRemaining: HORIZONS['5M'].defaultLockSec,
+        trackerCoinFilter: 'BTC',
+        trackerSafeOnly: true,
+        trackerRange: 'today',
+        trackerOutcomeFilter: 'all',
+        trackerPage: 1,
+        trackerPageSize: 15,
+        trackerChartMode: 'equity',
+        trackerChartHoverIdx: -1,
+        trackerChartHitboxes: [],
         windowBounds: {
           '5M': { startMs: 0, endMs: 0 },
           '15M': { startMs: 0, endMs: 0 }
         },
-        wsConnected: false,
-        lastWsMessageMs: 0,
-        wsReconnectAttempts: 0,
+        coins: {},
         wsSocket: null,
+        wsConnected: false,
+        wsReconnectAttempts: 0,
+        lastWsMessageMs: 0,
         renderScheduled: false,
-        lastRenderMs: 0,
-        trackerChartHoverIdx: -1,
-        trackerChartHitboxes: [],
-        coins: {}
+        lastRenderMs: 0
       };
 
       COIN_KEYS.forEach((k) => {
@@ -662,8 +665,8 @@
           spotPrice: null,
           bestBid: null,
           bestAsk: null,
-          midpointBuffer: [],
           lastTickMs: 0,
+          midpointBuffer: [],
           tickTimestamps: [],
           annualVol: COINS[k].defaultVol,
           volAuto: true,
@@ -679,7 +682,7 @@
         };
       });
 
-      // --- DOM Element Cache ---
+      // --- DOM Element Registry ---
       const els = {
         toastContainer: document.getElementById('toast-container'),
         tabTerminalBtn: document.getElementById('tab-terminal-btn'),
@@ -687,6 +690,7 @@
         navTrackerPill: document.getElementById('nav-tracker-pill'),
         viewTerminal: document.getElementById('view-terminal'),
         viewTracker: document.getElementById('view-tracker'),
+
         spotCardLabel: document.getElementById('spot-card-label'),
         feedLatencyDot: document.getElementById('feed-latency-dot'),
         feedRateLabel: document.getElementById('feed-rate-label'),
@@ -694,16 +698,19 @@
         windowDeltaPill: document.getElementById('window-delta-pill'),
         coinbaseSpotPrice: document.getElementById('coinbase-spot-price'),
         cdnaTrimCount: document.getElementById('cdna-trim-count'),
+
         strikeSourceBadge: document.getElementById('strike-source-badge'),
         strikeAutosyncBtn: document.getElementById('strike-autosync-btn'),
         strikeInput: document.getElementById('strike-input'),
         strikeWindowLabel: document.getElementById('strike-window-label'),
         strikeSubNote: document.getElementById('strike-sub-note'),
+
         bufferStatusBadge: document.getElementById('buffer-status-badge'),
         strikeDistanceVal: document.getElementById('strike-distance-val'),
         strikeDistanceBps: document.getElementById('strike-distance-bps'),
         safeBufferRequired: document.getElementById('safe-buffer-required'),
         safeBufferFormula: document.getElementById('safe-buffer-formula'),
+
         countdownTitle: document.getElementById('countdown-title'),
         lockedCallPill: document.getElementById('locked-call-pill'),
         countdownTimer: document.getElementById('countdown-timer'),
@@ -711,6 +718,7 @@
         windowProgressBar: document.getElementById('window-progress-bar'),
         lockedCallDetail: document.getElementById('locked-call-detail'),
         windowElapsedPct: document.getElementById('window-elapsed-pct'),
+
         chartPanelTitle: document.getElementById('chart-panel-title'),
         trajectoryCanvas: document.getElementById('trajectory-canvas'),
         volSliderLabel: document.getElementById('vol-slider-label'),
@@ -719,20 +727,24 @@
         volRealizedBreakdown: document.getElementById('vol-realized-breakdown'),
         volModeToggle: document.getElementById('vol-mode-toggle'),
         volSlider: document.getElementById('vol-slider'),
-        checkpointSubtitle: document.getElementById('checkpoint-subtitle'),
-        checkpointSkipCounter: document.getElementById('checkpoint-skip-counter'),
-        checkpointTableBody: document.getElementById('checkpoint-table-body'),
-        primaryLockBadge: document.getElementById('primary-lock-badge'),
+
         probUpPct: document.getElementById('prob-up-pct'),
         fairBidUp: document.getElementById('fair-bid-up'),
         probDownPct: document.getElementById('prob-down-pct'),
         fairBidDown: document.getElementById('fair-bid-down'),
         probSplitBar: document.getElementById('prob-split-bar'),
         oddsChartCanvas: document.getElementById('odds-chart-canvas'),
+
+        checkpointSubtitle: document.getElementById('checkpoint-subtitle'),
+        checkpointSkipCounter: document.getElementById('checkpoint-skip-counter'),
+        checkpointTableBody: document.getElementById('checkpoint-table-body'),
+        primaryLockBadge: document.getElementById('primary-lock-badge'),
+
         trackerCoinSelect: document.getElementById('tracker-coin-select'),
         trackerLockSelect: document.getElementById('tracker-lock-select'),
         trackerSafeOnly: document.getElementById('tracker-safe-only'),
         recWindowStatus: document.getElementById('rec-window-status'),
+
         kpiHitBadge: document.getElementById('kpi-hit-badge'),
         kpiHitRate: document.getElementById('kpi-hit-rate'),
         kpiHitSub: document.getElementById('kpi-hit-sub'),
@@ -749,6 +761,7 @@
         kpiActiveLockTag: document.getElementById('kpi-active-lock-tag'),
         kpiActiveCallMain: document.getElementById('kpi-active-call-main'),
         kpiActiveCallSub: document.getElementById('kpi-active-call-sub'),
+
         trackerChartTitle: document.getElementById('tracker-chart-title'),
         trackerChartBadge: document.getElementById('tracker-chart-badge'),
         trackerChartSubtitle: document.getElementById('tracker-chart-subtitle'),
@@ -756,6 +769,7 @@
         chartModeRanges: document.getElementById('chart-mode-ranges'),
         trackerChartReadout: document.getElementById('tracker-chart-readout'),
         trackerChartCanvas: document.getElementById('tracker-chart-canvas'),
+
         trackerLogSummary: document.getElementById('tracker-log-summary'),
         trackerOutcomeFilter: document.getElementById('tracker-outcome-filter'),
         recTrackerList: document.getElementById('rec-tracker-list'),
@@ -764,85 +778,16 @@
         trackerNextPage: document.getElementById('tracker-next-page')
       };
 
-      // --- Helper Utilities ---
+      // --- Core State & Persistence Helpers ---
       function getCoinHorizonState(coinKey, hKey) {
         const cs = state.coins[coinKey];
-        return cs ? cs.horizons[hKey] : null;
+        return cs && cs.horizons ? cs.horizons[hKey] : null;
       }
 
       function getHorizonBounds(hKey) {
         return state.windowBounds[hKey] || { startMs: 0, endMs: 0 };
       }
 
-      function formatCoinPrice(val, coinKey) {
-        if (val === null || val === undefined || !isFinite(val)) return '--';
-        const dec = (COINS[coinKey] || COINS.BTC).decimals;
-        return `$${Number(val).toLocaleString('en-US', {
-          minimumFractionDigits: dec,
-          maximumFractionDigits: dec
-        })}`;
-      }
-
-      function formatSignedCoinDelta(val, coinKey) {
-        if (val === null || val === undefined || !isFinite(val)) return '--';
-        const dec = (COINS[coinKey] || COINS.BTC).decimals;
-        const sign = val >= 0 ? '+' : '-';
-        return `${sign}$${Math.abs(val).toLocaleString('en-US', {
-          minimumFractionDigits: dec,
-          maximumFractionDigits: dec
-        })}`;
-      }
-
-      function formatDollars10(val) {
-        if (!isFinite(val)) return '$0.00';
-        return `$${Math.abs(val).toFixed(2)}`;
-      }
-
-      function formatSignedDollars10(val) {
-        if (!isFinite(val)) return '+$0.00';
-        const sign = val >= 0 ? '+' : '-';
-        return `${sign}$${Math.abs(val).toFixed(2)}`;
-      }
-
-      function formatDurationMmSs(totalSeconds) {
-        const clamped = Math.max(0, Math.floor(totalSeconds));
-        const mins = Math.floor(clamped / 60);
-        const secs = clamped % 60;
-        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-      }
-
-      function formatClockHm(ms) {
-        const d = new Date(ms);
-        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-      }
-
-      function formatWindowRangeLabel(startMs, endMs) {
-        return `${formatClockHm(startMs)}–${formatClockHm(endMs)}`;
-      }
-
-      function formatShortDateLabel(ms) {
-        const d = new Date(ms);
-        return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-      }
-
-      function showToast(message, tone = 'info') {
-        if (!els.toastContainer) return;
-        const palette = {
-          info: 'bg-slate-900/95 border-sky-500/40 text-sky-200',
-          warn: 'bg-slate-900/95 border-amber-500/40 text-amber-200',
-          success: 'bg-slate-900/95 border-emerald-500/40 text-emerald-200'
-        };
-        const el = document.createElement('div');
-        el.className = `px-3.5 py-2.5 rounded-xl border text-xs font-mono shadow-lg transition-all duration-300 ${palette[tone] || palette.info}`;
-        el.textContent = message;
-        els.toastContainer.appendChild(el);
-        setTimeout(() => {
-          el.style.opacity = '0';
-          setTimeout(() => el.remove(), 300);
-        }, 3200);
-      }
-
-      // --- Manual Strike Persistence ---
       function saveManualStrikesToStorage() {
         try {
           const payload = {};
@@ -865,7 +810,7 @@
           });
           localStorage.setItem(MANUAL_STRIKES_STORAGE_KEY, JSON.stringify(payload));
         } catch (e) {
-          // Ignore storage quota or private browsing restrictions
+          // Ignore storage quota or private-browsing restrictions
         }
       }
 
@@ -895,22 +840,81 @@
         }
       }
 
-      // --- Quantitative Engine: CDNA Trimmed Mean, Probability & Safe Buffer ---
-      function computeCdnaTrimmedMidpoint(buffer) {
-        if (!Array.isArray(buffer) || buffer.length === 0) return null;
-        const sorted = [...buffer].sort((a, b) => a - b);
-        const n = sorted.length;
-        const trim = Math.floor(n * 0.2);
-        const sliced = n >= 5 ? sorted.slice(trim, n - trim) : sorted;
-        const sum = sliced.reduce((acc, v) => acc + v, 0);
-        return sum / sliced.length;
+      // --- Formatting & UI Notification Utilities ---
+      function formatCoinPrice(val, coinKey = state.activeCoin) {
+        if (val === null || val === undefined || !isFinite(val)) return '--';
+        const dec = COINS[coinKey] ? COINS[coinKey].decimals : 2;
+        return `$${Number(val).toLocaleString('en-US', {
+          minimumFractionDigits: dec,
+          maximumFractionDigits: dec
+        })}`;
       }
 
+      function formatSignedCoinDelta(delta, coinKey = state.activeCoin) {
+        if (delta === null || delta === undefined || !isFinite(delta)) return '--';
+        const dec = COINS[coinKey] ? COINS[coinKey].decimals : 2;
+        const sign = delta >= 0 ? '+' : '-';
+        return `${sign}$${Math.abs(delta).toLocaleString('en-US', {
+          minimumFractionDigits: dec,
+          maximumFractionDigits: dec
+        })}`;
+      }
+
+      function formatDurationMmSs(totalSec) {
+        const s = Math.max(0, Math.floor(totalSec));
+        const mins = Math.floor(s / 60);
+        const secs = s % 60;
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+
+      function formatShortDateLabel(tsMs) {
+        const d = new Date(tsMs);
+        return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      }
+
+      function formatWindowRangeLabel(startMs, endMs) {
+        if (!startMs || !endMs) return '--:-- – --:--';
+        const fmt = (ms) => new Date(ms).toLocaleTimeString('en-US', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false
+        });
+        return `${fmt(startMs)} – ${fmt(endMs)}`;
+      }
+
+      function formatDollars10(val) {
+        const n = isFinite(val) ? Math.abs(val) : 0;
+        return `$${n.toFixed(2)}`;
+      }
+
+      function formatSignedDollars10(val) {
+        const n = isFinite(val) ? val : 0;
+        const sign = n >= 0 ? '+' : '-';
+        return `${sign}$${Math.abs(n).toFixed(2)}`;
+      }
+
+      function showToast(message, type = 'info') {
+        if (!els.toastContainer) return;
+        const toast = document.createElement('div');
+        const palette = type === 'warn'
+          ? 'bg-amber-950/95 border-amber-500/50 text-amber-200'
+          : 'bg-slate-900/95 border-sky-500/50 text-sky-200';
+        toast.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border shadow-lg font-mono text-xs transition-opacity duration-300 ${palette}`;
+        toast.textContent = message;
+        els.toastContainer.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      // --- Quantitative Models: CDNA Trimmed Proxy, Safe Buffer & Log-Normal Probability ---
       function normalCdf(z) {
+        if (!isFinite(z)) return 0.5;
         if (z < -8) return 0;
         if (z > 8) return 1;
         const sign = z < 0 ? -1 : 1;
-        const x = Math.abs(z) / Math.SQRT2;
+        const x = Math.abs(z) / Math.sqrt(2);
         const t = 1 / (1 + 0.3275911 * x);
         const a1 = 0.254829592;
         const a2 = -0.284496736;
@@ -921,46 +925,52 @@
         return 0.5 * (1 + sign * erf);
       }
 
-      function evaluateCallAtSnapshot(coinKey, strike, cdnaPrice, spotPrice, secRemaining, annualVol) {
+      function computeCdnaTrimmedMidpoint(midpoints) {
+        if (!Array.isArray(midpoints) || midpoints.length === 0) return null;
+        if (midpoints.length < 5) {
+          return midpoints.reduce((a, b) => a + b, 0) / midpoints.length;
+        }
+        const sorted = [...midpoints].sort((a, b) => a - b);
+        const trim = Math.floor(sorted.length * 0.2);
+        const trimmed = sorted.slice(trim, sorted.length - trim);
+        return trimmed.reduce((a, b) => a + b, 0) / trimmed.length;
+      }
+
+      function evaluateCallAtSnapshot(coinKey, strike, cdnaVal, spotVal, secRemaining, annualVol) {
         const coinCfg = COINS[coinKey] || COINS.BTC;
-        const refPrice = isFinite(cdnaPrice) && cdnaPrice > 0 ? cdnaPrice : spotPrice;
-        const safeStrike = isFinite(strike) && strike > 0 ? strike : refPrice;
-        const tYears = Math.max(1 / (365 * 24 * 3600), secRemaining / (365 * 24 * 3600));
-        const sigma = Math.max(0.05, annualVol || coinCfg.defaultVol);
-        const volSqrtT = sigma * Math.sqrt(tYears);
+        const refPrice = isFinite(cdnaVal) && cdnaVal > 0 ? cdnaVal : spotVal;
+        const diff = refPrice - strike;
+        const absDiff = Math.abs(diff);
+        const bpsDiff = strike > 0 ? (absDiff / strike) * 10000 : 0;
 
-        const logMoneyness = Math.log(refPrice / safeStrike);
-        const d2 = (logMoneyness - 0.5 * sigma * sigma * tYears) / volSqrtT;
-        const probUp = Math.min(0.995, Math.max(0.005, normalCdf(d2)));
-        const probDown = 1 - probUp;
-
-        const signedDiff = refPrice - safeStrike;
-        const absDiff = Math.abs(signedDiff);
-        const bpsDiff = (absDiff / safeStrike) * 10000;
-
-        // Horizon-scaled 0.75σ + cross-exchange basis-point padding
-        const diffusionCushion = 0.75 * safeStrike * volSqrtT;
-        const oracleCushion = safeStrike * (coinCfg.spreadBps / 10000);
-        const safeBuffer = diffusionCushion + oracleCushion;
-
-        const side = signedDiff >= 0 ? 'UP' : 'DOWN';
-        const fairProb = side === 'UP' ? probUp : probDown;
-        const fairProbPct = fairProb * 100;
-        const maxBid10 = Number(Math.min(9.95, Math.max(0.05, fairProb * 10)).toFixed(2));
+        const safeSec = Math.max(1, secRemaining);
+        const tYears = safeSec / (365 * 24 * 3600);
+        const sigmaMove = refPrice * annualVol * Math.sqrt(tYears);
+        const spreadPad = strike * (coinCfg.spreadBps / 10000);
+        const safeBuffer = 0.75 * sigmaMove + spreadPad;
         const isSafeBuffer = absDiff >= safeBuffer;
 
+        const zScore = sigmaMove > 1e-9
+          ? diff / sigmaMove
+          : (diff >= 0 ? 4 : -4);
+        const probUp = Math.min(0.999, Math.max(0.001, normalCdf(zScore)));
+        const probDown = 1 - probUp;
+
+        const side = diff >= 0 ? 'UP' : 'DOWN';
+        const fairProb = side === 'UP' ? probUp : probDown;
+        const fairProbPct = fairProb * 100;
+        const maxBid10 = Math.min(9.95, Math.max(0.05, Number((fairProb * 10).toFixed(2))));
+
         return {
-          side,
-          probUp,
-          probDown,
-          fairProb,
-          fairProbPct,
-          maxBid10,
-          signedDiff,
           absDiff,
           bpsDiff,
           safeBuffer,
-          isSafeBuffer
+          isSafeBuffer,
+          probUp,
+          probDown,
+          side,
+          fairProbPct,
+          maxBid10
         };
       }
 
@@ -979,25 +989,38 @@
               const cs = state.coins[k];
               const hs = cs.horizons[hKey];
               hs.windowSeries = [];
+              hs.polymarketSlug = buildPolymarketSlug(k, hKey, startMs);
 
               const savedManualStrike = hs.manualStrikesByWindow && hs.manualStrikesByWindow[startMs];
               if (isFinite(savedManualStrike) && savedManualStrike > 0) {
                 hs.strikePrice = savedManualStrike;
                 hs.strikeUserEdited = true;
                 hs.strikeSource = 'manual';
+                hs.polymarketStamped = false;
                 return;
               }
 
+              // Always default target strike to Polymarket US
               hs.strikeUserEdited = false;
+              hs.strikeSource = 'polymarket_us';
+              hs.polymarketNoMarket = false;
+
+              const cachedPolyStrike = hs.polymarketStrikesByWindow && hs.polymarketStrikesByWindow[startMs];
+              if (isFinite(cachedPolyStrike) && cachedPolyStrike > 0) {
+                hs.strikePrice = cachedPolyStrike;
+                hs.polymarketStamped = true;
+                return;
+              }
+
+              // Seed provisional boundary open while Polymarket US stamps priceToBeat
+              hs.polymarketStamped = false;
               const candleAtStart = cs.historicalMinuteMap.get(startMs);
               if (candleAtStart && candleAtStart.open > 0) {
                 hs.strikePrice = candleAtStart.open;
-                hs.strikeSource = 'coinbase';
               } else {
                 const liveRef = computeCdnaTrimmedMidpoint(cs.midpointBuffer) || cs.spotPrice;
                 if (liveRef) {
                   hs.strikePrice = Number(liveRef.toFixed(COINS[k].decimals));
-                  hs.strikeSource = hKey === '5M' && Math.abs(nowMs - startMs) < 15000 ? 'cdna_open' : 'coinbase';
                 }
               }
             });
@@ -1010,7 +1033,6 @@
 
       function syncStrikeSourceUI(coinKey) {
         const hs = getCoinHorizonState(coinKey, state.horizon);
-        const hCfg = HORIZONS[state.horizon];
         const bounds = getHorizonBounds(state.horizon);
         if (!hs) return;
 
@@ -1024,17 +1046,22 @@
           els.strikeSourceBadge.textContent = 'MANUAL LOCK';
           els.strikeSourceBadge.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-amber-500/20 text-amber-200 border border-amber-400/40';
           els.strikeAutosyncBtn.classList.remove('hidden');
-          els.strikeSubNote.textContent = 'Manual strike locked';
-        } else if (hs.strikeSource === 'polymarket_us') {
+          els.strikeSubNote.textContent = 'Manual override active';
+        } else if (hs.polymarketStamped) {
           els.strikeSourceBadge.textContent = 'POLYMARKET US';
           els.strikeSourceBadge.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35';
           els.strikeAutosyncBtn.classList.add('hidden');
-          els.strikeSubNote.textContent = hs.polymarketSlug ? hs.polymarketSlug : 'Polymarket US target';
+          els.strikeSubNote.textContent = hs.polymarketSlug || 'Polymarket priceToBeat';
+        } else if (hs.polymarketNoMarket) {
+          els.strikeSourceBadge.textContent = 'POLYMARKET N/A';
+          els.strikeSourceBadge.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700';
+          els.strikeAutosyncBtn.classList.add('hidden');
+          els.strikeSubNote.textContent = 'CDNA boundary fallback';
         } else {
-          els.strikeSourceBadge.textContent = hCfg.label === '5M' ? 'CDNA 5M OPEN' : 'COINBASE 15M';
+          els.strikeSourceBadge.textContent = 'POLYMARKET SYNC';
           els.strikeSourceBadge.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30';
           els.strikeAutosyncBtn.classList.add('hidden');
-          els.strikeSubNote.textContent = 'Boundary open locked';
+          els.strikeSubNote.textContent = 'Awaiting Polymarket...';
         }
       }
 
@@ -1062,13 +1089,12 @@
           try {
             const directRes = await fetch(targetUrl, { cache: 'no-store' });
             if (directRes.ok) {
-              return await directRes.json();
+              return { status: 'ok', data: await directRes.json() };
             }
             if (directRes.status === 404) {
-              return null;
+              return { status: 'not_found', data: null };
             }
           } catch (err) {
-            // Browser blocked direct cross-origin fetch; switch to public CORS relay
             polymarketDirectCorsBlocked = true;
           }
         }
@@ -1081,15 +1107,22 @@
         for (let i = 0; i < relays.length; i++) {
           try {
             const relayRes = await fetch(relays[i], { cache: 'no-store' });
+            if (relayRes.status === 404) {
+              return { status: 'not_found', data: null };
+            }
             if (!relayRes.ok) continue;
             const text = await relayRes.text();
             if (!text) continue;
-            return JSON.parse(text);
+            const parsed = JSON.parse(text);
+            if (parsed && (parsed.code === 5 || parsed.message === 'Not Found')) {
+              return { status: 'not_found', data: null };
+            }
+            return { status: 'ok', data: parsed };
           } catch (e) {
             // Try next relay
           }
         }
-        return null;
+        return { status: 'error', data: null };
       }
 
       let polymarketFetchInFlight = false;
@@ -1107,22 +1140,35 @@
             if (!bounds || bounds.startMs <= 0) continue;
 
             const hs = getCoinHorizonState(coinKey, hKey);
-            if (!hs || hs.strikeUserEdited) continue;
-            if (hs.manualStrikesByWindow && hs.manualStrikesByWindow[bounds.startMs]) continue;
+            if (!hs) continue;
 
             const slug = buildPolymarketSlug(coinKey, hKey, bounds.startMs);
-            const url = `https://gateway.polymarket.us/v1/market/slug/${slug}`;
-            const payload = await fetchPolymarketJsonWithCorsFallback(url);
-            if (!payload) continue;
+            hs.polymarketSlug = slug;
 
-            const market = payload.market ? payload.market : payload;
+            const url = `https://gateway.polymarket.us/v1/market/slug/${slug}`;
+            const result = await fetchPolymarketJsonWithCorsFallback(url);
+            if (!result) continue;
+
+            if (result.status === 'not_found') {
+              hs.polymarketNoMarket = true;
+              if (hKey === state.horizon) activeUpdated = true;
+              continue;
+            }
+
+            if (result.status !== 'ok' || !result.data) continue;
+
+            const market = result.data.market ? result.data.market : result.data;
             const terms = market && market.assetPriceTerms ? market.assetPriceTerms : null;
             if (!terms) continue;
 
             const ptb = extractPolymarketAmount(terms.priceToBeat) || extractPolymarketAmount(terms.strike);
             if (!ptb) continue;
 
-            // Re-verify manual lock was not set while request was in flight
+            hs.polymarketStrikesByWindow[bounds.startMs] = ptb;
+            hs.polymarketStamped = true;
+            hs.polymarketNoMarket = false;
+            hs.polymarketSlug = market.slug || slug;
+
             if (hs.strikeUserEdited || (hs.manualStrikesByWindow && hs.manualStrikesByWindow[bounds.startMs])) {
               continue;
             }
@@ -1130,14 +1176,11 @@
             const prevStrike = hs.strikePrice;
             hs.strikePrice = ptb;
             hs.strikeSource = 'polymarket_us';
-            hs.polymarketSlug = market.slug || slug;
 
             if (prevStrike !== ptb) {
               reEvaluateActiveWindowCheckpoints(coinKey, hKey);
-              if (hKey === state.horizon) {
-                activeUpdated = true;
-              }
-            } else if (hKey === state.horizon) {
+            }
+            if (hKey === state.horizon) {
               activeUpdated = true;
             }
           }
@@ -1147,7 +1190,7 @@
             scheduleRealtimeRender();
           }
         } catch (err) {
-          // Silent fallback to Coinbase/CDNA proxy if Polymarket gateway is unavailable
+          // Silent fallback to provisional boundary open if Polymarket gateway is unreachable
         } finally {
           polymarketFetchInFlight = false;
         }
@@ -1162,7 +1205,6 @@
         const cleanAsk = isFinite(ask) && ask > 0 ? ask : spot;
         const mid = (cleanBid + cleanAsk) / 2;
 
-        // Instant 25-quote buffer seeding on initial tick or stale gap > 15s
         if (cs.midpointBuffer.length === 0 || (tsMs - cs.lastTickMs) > 15000) {
           cs.midpointBuffer = new Array(25).fill(mid);
         } else {
@@ -1324,7 +1366,6 @@
       async function pollRestTickerFallback() {
         if (state.wsConnected && (Date.now() - state.lastWsMessageMs) < 3000) return;
 
-        // Prioritize active coin on even ticks, cycle background coins on odd ticks
         const coinKey = restFallbackCursor % 2 === 0
           ? state.activeCoin
           : COIN_KEYS[Math.floor(restFallbackCursor / 2) % COIN_KEYS.length];
@@ -1352,7 +1393,7 @@
 
         const nowMs = Date.now();
         const pagesNeeded = rangeKey === 'today' ? 1 : rangeKey === 'yesterday' ? 3 : 6;
-        const stepMs = 300 * 60 * 1000; // 300 1-minute candles per request (5 hours)
+        const stepMs = 300 * 60 * 1000;
 
         try {
           for (let p = 0; p < pagesNeeded; p++) {
@@ -1365,7 +1406,6 @@
             if (!Array.isArray(rows) || rows.length === 0) break;
 
             rows.forEach((c) => {
-              // Coinbase format: [ time, low, high, open, close, volume ]
               const tsMs = c[0] * 1000;
               cs.historicalMinuteMap.set(tsMs, {
                 t: tsMs,
@@ -1377,7 +1417,6 @@
             });
           }
 
-          // Also fetch 5-minute candles for deeper This Week / This Month reconstruction
           if (rangeKey === 'this_week' || rangeKey === 'this_month') {
             const end5m = new Date(nowMs).toISOString();
             const start5m = new Date(nowMs - 300 * 5 * 60 * 1000).toISOString();
@@ -1402,17 +1441,17 @@
 
           cs.lastCandleFetchMs = nowMs;
           recalculateRealizedVolatility(coinKey);
-          // Hydrate active window open strike if not manually edited or synced from Polymarket US
+
+          // Hydrate provisional window open ONLY if Polymarket US has not yet stamped and user has not overridden
           HORIZON_KEYS.forEach((hk) => {
             cs.horizons[hk].rangeWindowsCache = {};
             const hs = cs.horizons[hk];
             const hStart = getHorizonBounds(hk).startMs;
-            const hasExternalStrike = hs.strikeSource === 'polymarket_us';
-            if (!hs.strikeUserEdited && !(hs.manualStrikesByWindow && hs.manualStrikesByWindow[hStart]) && !hasExternalStrike && hStart > 0) {
+            if (!hs.strikeUserEdited && !(hs.manualStrikesByWindow && hs.manualStrikesByWindow[hStart]) && !hs.polymarketStamped && hStart > 0) {
               const startCandle = cs.historicalMinuteMap.get(hStart);
               if (startCandle && startCandle.open > 0) {
                 hs.strikePrice = startCandle.open;
-                hs.strikeSource = 'coinbase';
+                hs.strikeSource = 'polymarket_us';
               }
             }
           });
@@ -1501,7 +1540,10 @@
 
           const manualStrike = hs.manualStrikesByWindow ? hs.manualStrikesByWindow[wStart] : null;
           const isManualStrike = isFinite(manualStrike) && manualStrike > 0;
-          const strike = isManualStrike ? manualStrike : (start1m ? start1m.open : (start5m ? start5m.open : null));
+          const polyStrike = hs.polymarketStrikesByWindow ? hs.polymarketStrikesByWindow[wStart] : null;
+          const strike = isManualStrike
+            ? manualStrike
+            : (isFinite(polyStrike) && polyStrike > 0 ? polyStrike : (start1m ? start1m.open : (start5m ? start5m.open : null)));
           if (!strike || strike <= 0) continue;
 
           const liveLock = hs.windowCheckpointLocks && hs.windowCheckpointLocks[wStart]
@@ -1618,7 +1660,6 @@
         const bounds = getHorizonBounds(hKey);
         const nowMs = Date.now();
 
-        // Update mini ticker prices across all 5 coins
         COIN_KEYS.forEach((k) => {
           const cObj = state.coins[k];
           const pVal = computeCdnaTrimmedMidpoint(cObj.midpointBuffer) || cObj.spotPrice;
@@ -1679,7 +1720,6 @@
             els.bufferStatusBadge.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/35';
           }
 
-          // Settlement Odds Card
           const upPct = snap.probUp * 100;
           const dnPct = snap.probDown * 100;
           const bidUp = Math.min(9.95, Math.max(0.05, snap.probUp * 10));
@@ -1766,7 +1806,6 @@
           ? 'px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-sky-500/15 text-sky-300 border border-sky-500/35 hover:bg-sky-500/25 transition-colors'
           : 'px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/35 hover:bg-amber-500/25 transition-colors';
 
-        // Render Checkpoint Table, Trajectory Chart & Settlement Odds Chart
         renderCheckpointLocksTable(coinKey, hKey, nowMs);
         els.chartPanelTitle.textContent = `Real-Time Trajectory & 1σ Diffusion Cone (${hCfg.label})`;
         renderTrajectoryChart(coinKey, hKey, nowMs);
@@ -1895,7 +1934,6 @@
         const xNow = Math.min(padL + plotW, Math.max(padL, xForMs(nowMs)));
         const xEnd = padL + plotW;
 
-        // Horizontal Gridlines & Right Y-Axis Price Labels
         ctx.strokeStyle = 'rgba(51, 65, 85, 0.35)';
         ctx.lineWidth = 1;
         ctx.font = '10px JetBrains Mono, monospace';
@@ -1912,13 +1950,11 @@
           ctx.fillText(formatCoinPrice(p, coinKey), xEnd + 8, y + 3);
         }
 
-        // Safe Buffer Shaded Band Around Target Strike
         const yBufTop = yForPrice(strike + snap.safeBuffer);
         const yBufBot = yForPrice(strike - snap.safeBuffer);
         ctx.fillStyle = 'rgba(16, 185, 129, 0.09)';
         ctx.fillRect(padL, yBufTop, plotW, Math.max(2, yBufBot - yBufTop));
 
-        // Vertical Checkpoint Lines & Labels
         hCfg.checkpoints.forEach((cp) => {
           const cpMs = bounds.endMs - cp.secRemaining * 1000;
           const xCp = xForMs(cpMs);
@@ -1937,7 +1973,6 @@
           ctx.fillText(cp.label, xCp, padT + plotH + 15);
         });
 
-        // Target Strike Dashed Line
         const yStrike = yForPrice(strike);
         ctx.save();
         ctx.strokeStyle = '#fbbf24';
@@ -1949,7 +1984,6 @@
         ctx.stroke();
         ctx.restore();
 
-        // Forward 1σ Diffusion Cone from xNow to xEnd
         if (xEnd > xNow + 2) {
           const yNow = yForPrice(cdnaVal);
           const yConeTop = yForPrice(cdnaVal + sigmaMove);
@@ -1973,12 +2007,10 @@
           ctx.restore();
         }
 
-        // Build Trajectory Points
         const pts = hs.windowSeries.length > 0
           ? [...hs.windowSeries, { t: nowMs, price: cdnaVal, spot: cs.spotPrice || cdnaVal }]
           : [{ t: bounds.startMs, price: strike, spot: strike }, { t: nowMs, price: cdnaVal, spot: cs.spotPrice || cdnaVal }];
 
-        // Coinbase Spot Trajectory Path (Violet)
         ctx.strokeStyle = '#c084fc';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
@@ -1990,7 +2022,6 @@
         });
         ctx.stroke();
 
-        // CDNA Trimmed-Midpoint Proxy Path (Sky Blue)
         ctx.strokeStyle = '#38bdf8';
         ctx.lineWidth = 2.2;
         ctx.beginPath();
@@ -2002,7 +2033,6 @@
         });
         ctx.stroke();
 
-        // Live Endpoint Dots
         if (cs.spotPrice) {
           ctx.fillStyle = '#c084fc';
           ctx.beginPath();
@@ -2051,7 +2081,6 @@
         const yForProb = (p) => padT + (1 - Math.min(1, Math.max(0, p))) * plotH;
         const xNow = Math.min(padL + plotW, Math.max(padL, xForMs(nowMs)));
 
-        // Horizontal Probability Gridlines (0%, 25%, 50%, 75%, 100%)
         ctx.font = '9px JetBrains Mono, monospace';
         ctx.textAlign = 'left';
         [0, 0.25, 0.5, 0.75, 1].forEach((lvl) => {
@@ -2076,7 +2105,6 @@
           }
         });
 
-        // Vertical Checkpoint Markers
         hCfg.checkpoints.forEach((cp) => {
           const cpMs = bounds.endMs - cp.secRemaining * 1000;
           const xCp = xForMs(cpMs);
@@ -2095,7 +2123,6 @@
           ctx.fillText(cp.label.replace('T-', ''), xCp, padT + plotH + 12);
         });
 
-        // Build Probability Series Across Active Window
         const secNow = Math.max(3, (bounds.endMs - nowMs) / 1000);
         const liveSnap = evaluateCallAtSnapshot(coinKey, strike, cdnaVal, cs.spotPrice, secNow, cs.annualVol);
         const oddsPts = [];
@@ -2111,7 +2138,6 @@
         }
         oddsPts.push({ t: nowMs, probUp: liveSnap.probUp });
 
-        // Subtle Emerald Area Under UP Probability Curve
         ctx.fillStyle = 'rgba(16, 185, 129, 0.08)';
         ctx.beginPath();
         ctx.moveTo(Math.min(xNow, Math.max(padL, xForMs(oddsPts[0].t))), yForProb(0));
@@ -2122,7 +2148,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // DOWN Probability Curve (Rose)
         ctx.strokeStyle = '#fb7185';
         ctx.lineWidth = 1.6;
         ctx.beginPath();
@@ -2134,7 +2159,6 @@
         });
         ctx.stroke();
 
-        // UP Probability Curve (Emerald)
         ctx.strokeStyle = '#34d399';
         ctx.lineWidth = 2.1;
         ctx.beginPath();
@@ -2146,7 +2170,6 @@
         });
         ctx.stroke();
 
-        // Live Endpoint Markers
         const yDownNow = yForProb(1 - liveSnap.probUp);
         ctx.fillStyle = '#fb7185';
         ctx.beginPath();
@@ -2287,12 +2310,10 @@
         const primaryCp = hCfg.checkpoints.find((c) => c.primary) || hCfg.checkpoints[2];
         const primaryLockLabel = primaryCp.label;
 
-        // KPI 1: Window Hit Rate
         els.kpiHitBadge.textContent = `${metrics.hits}/${metrics.total}`;
         els.kpiHitRate.textContent = metrics.total > 0 ? `${metrics.hitRate.toFixed(1)}%` : '--%';
         els.kpiHitSub.textContent = `${metrics.hits} wins • ${metrics.misses} misses`;
 
-        // KPI 2: Current Streak
         const streakLabel = `${metrics.curCount}${metrics.curType}`;
         els.kpiCurrentStreak.textContent = streakLabel;
         if (metrics.curCount === 0) {
@@ -2309,23 +2330,19 @@
           els.kpiCurStreakTag.className = 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30';
         }
 
-        // KPI 3: Best Win Streak
         els.kpiBestStreak.textContent = `${metrics.bestWinStreak}W`;
 
-        // KPI 4: Cumulative Net Edge
         els.kpiNetEdge.textContent = formatSignedDollars10(metrics.netEdge);
         els.kpiNetEdge.className = `font-mono text-2xl font-bold tabular-nums ${
           metrics.netEdge >= 0 ? 'text-emerald-300' : 'text-rose-300'
         }`;
         els.kpiNetSub.textContent = `Won ${formatSignedDollars10(metrics.grossWon)} • Lost ${formatDollars10(metrics.grossLost)}`;
 
-        // KPI 5: Directional Split
         const upRate = metrics.upCalls > 0 ? `${((metrics.upHits / metrics.upCalls) * 100).toFixed(0)}%` : '--%';
         const dnRate = metrics.downCalls > 0 ? `${((metrics.downHits / metrics.downCalls) * 100).toFixed(0)}%` : '--%';
         els.kpiDirMain.textContent = `UP ${upRate} • DN ${dnRate}`;
         els.kpiDirSub.textContent = `${metrics.upCalls} UP • ${metrics.downCalls} DOWN calls`;
 
-        // KPI 6: Active Window Banner in Tracker (reflects manual strike if set)
         const activeCoin = coinFilter === 'ALL' ? state.activeCoin : coinFilter;
         const activeHs = getCoinHorizonState(activeCoin, state.horizon);
         const activeLock = activeHs && activeHs.windowCheckpointLocks[bounds.startMs] && activeHs.windowCheckpointLocks[bounds.startMs][state.lockAtSecRemaining];
@@ -2360,10 +2377,8 @@
           `;
         }
 
-        // Render Tracker Performance Chart
         renderTrackerChart(rows, metrics);
 
-        // Outcome Filtering & Pagination for Audit Log
         let filteredRows = [...rows].reverse();
         if (state.trackerOutcomeFilter === 'hit') {
           filteredRows = filteredRows.filter((r) => r.status === 'HIT');
@@ -2474,7 +2489,6 @@
           const xForIdx = (i) => padL + (i / Math.max(1, points.length - 1)) * plotW;
           const yForEq = (v) => padT + ((maxEq - v) / (maxEq - minEq)) * plotH;
 
-          // Horizontal Grid & Y-Axis Labels
           ctx.strokeStyle = 'rgba(51, 65, 85, 0.35)';
           ctx.lineWidth = 1;
           ctx.font = '10px JetBrains Mono, monospace';
@@ -2491,7 +2505,6 @@
             ctx.fillText(formatSignedDollars10(val), padL - 8, y + 3);
           }
 
-          // Zero Baseline
           const yZero = yForEq(0);
           ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
           ctx.beginPath();
@@ -2499,7 +2512,6 @@
           ctx.lineTo(padL + plotW, yZero);
           ctx.stroke();
 
-          // Area Fill & Step Line
           const finalPositive = running >= 0;
           ctx.fillStyle = finalPositive ? 'rgba(16, 185, 129, 0.14)' : 'rgba(244, 63, 94, 0.14)';
           ctx.beginPath();
@@ -2521,7 +2533,6 @@
           });
           ctx.stroke();
 
-          // Trade Step Dots (colored by win/loss)
           points.forEach((pt) => {
             if (!pt.row) return;
             const x = xForIdx(pt.idx);
@@ -2532,7 +2543,6 @@
             ctx.fill();
           });
 
-          // Readout Bar
           const hoverPt = state.trackerChartHoverIdx >= 0 ? points[state.trackerChartHoverIdx] : null;
           if (hoverPt && hoverPt.row) {
             const r = hoverPt.row;
@@ -2622,7 +2632,6 @@
             ctx.fillRect(padL + groupW * idx + 4, padT, groupW - 8, plotH);
           }
 
-          // Gross Won Bar
           const yWon = yForDollar(s.m.grossWon);
           const hWon = Math.max(2, padT + plotH - yWon);
           ctx.fillStyle = '#34d399';
@@ -2633,7 +2642,6 @@
           ctx.textAlign = 'center';
           ctx.fillText(`+$${s.m.grossWon.toFixed(0)}`, cx - barW / 2 - 3, yWon - 6);
 
-          // Amount Lost Bar (only drawn if > 0)
           if (s.m.grossLost > 0) {
             const yLost = yForDollar(s.m.grossLost);
             const hLost = Math.max(2, padT + plotH - yLost);
@@ -2646,7 +2654,6 @@
             ctx.fillText('$0', cx + barW / 2 + 3, padT + plotH - 6);
           }
 
-          // X-Axis Range Label
           ctx.fillStyle = isSelected ? '#38bdf8' : '#cbd5e1';
           ctx.font = isSelected ? 'bold 11px JetBrains Mono, monospace' : '11px JetBrains Mono, monospace';
           ctx.fillText(s.label, cx, padT + plotH + 20);
@@ -2781,21 +2788,17 @@
       }
 
       function initEventListeners() {
-        // Horizon buttons (both header and tracker)
         document.querySelectorAll('.horizon-btn').forEach((btn) => {
           btn.addEventListener('click', () => switchHorizon(btn.dataset.horizon));
         });
 
-        // Coin selector strip
         document.querySelectorAll('.coin-tab-btn').forEach((btn) => {
           btn.addEventListener('click', () => switchActiveCoin(btn.dataset.coin));
         });
 
-        // Main view tabs
         els.tabTerminalBtn.addEventListener('click', () => switchActiveTab('terminal'));
         els.tabTrackerBtn.addEventListener('click', () => switchActiveTab('tracker'));
 
-        // Strike manual override input & Auto-Sync reset
         els.strikeInput.addEventListener('input', (e) => {
           const val = parseFloat(e.target.value);
           const hs = getCoinHorizonState(state.activeCoin, state.horizon);
@@ -2827,16 +2830,25 @@
           const bounds = getHorizonBounds(hKey);
           if (!cs || !hs) return;
           hs.strikeUserEdited = false;
-          hs.strikeSource = 'coinbase';
+          hs.strikeSource = 'polymarket_us';
           if (bounds.startMs > 0 && hs.manualStrikesByWindow) {
             delete hs.manualStrikesByWindow[bounds.startMs];
             saveManualStrikesToStorage();
           }
           hs.rangeWindowsCache = {};
-          const startCandle = cs.historicalMinuteMap.get(bounds.startMs);
-          if (startCandle && startCandle.open > 0) {
-            hs.strikePrice = startCandle.open;
+
+          const cachedPolyStrike = hs.polymarketStrikesByWindow && hs.polymarketStrikesByWindow[bounds.startMs];
+          if (isFinite(cachedPolyStrike) && cachedPolyStrike > 0) {
+            hs.strikePrice = cachedPolyStrike;
+            hs.polymarketStamped = true;
+          } else {
+            hs.polymarketStamped = false;
+            const startCandle = cs.historicalMinuteMap.get(bounds.startMs);
+            if (startCandle && startCandle.open > 0) {
+              hs.strikePrice = startCandle.open;
+            }
           }
+
           syncStrikeSourceUI(coinKey);
           fetchPolymarketUSStrikes();
           reEvaluateActiveWindowCheckpoints(coinKey, hKey);
@@ -2844,11 +2856,10 @@
           if (state.activeTab === 'tracker') {
             renderTrackerView();
           }
-          showToast(`${coinKey} ${hKey} strike unlocked — auto-sync restored.`, 'info');
+          showToast(`${coinKey} ${hKey} strike unlocked — defaulted to Polymarket US.`, 'info');
           scheduleRealtimeRender();
         });
 
-        // Volatility AUTO / MANUAL toggle & slider
         els.volModeToggle.addEventListener('click', () => {
           const cs = state.coins[state.activeCoin];
           if (!cs) return;
@@ -2872,7 +2883,6 @@
           }
         });
 
-        // Tracker filters
         els.trackerCoinSelect.addEventListener('change', (e) => {
           const selected = e.target.value;
           if (selected !== 'ALL' && COINS[selected]) {
@@ -2943,7 +2953,6 @@
           renderTrackerView();
         });
 
-        // Tracker Chart Mode Toggle
         els.chartModeEquity.addEventListener('click', () => {
           state.trackerChartMode = 'equity';
           state.trackerChartHoverIdx = -1;
@@ -3027,7 +3036,6 @@
         connectCoinbaseWebSocket();
         fetchPolymarketUSStrikes();
 
-        // Active-coin-first initial candle load, staggered for background coins
         fetchHistoricalCandlesForCoin(state.activeCoin, 'today', true).then(() => {
           renderAllViews();
           COIN_KEYS.filter((k) => k !== state.activeCoin).forEach((k, idx) => {
@@ -3035,7 +3043,6 @@
           });
         });
 
-        // 1-second clock & watchdog loop
         setInterval(() => {
           const nowMs = Date.now();
           const prevActiveStart = getHorizonBounds(state.horizon).startMs;
@@ -3053,17 +3060,15 @@
           scheduleRealtimeRender();
         }, 1000);
 
-        // 750ms REST fallback tick when WebSocket is disconnected
         setInterval(pollRestTickerFallback, 750);
 
-        // 2s Polymarket US priceToBeat sync (polls every 2s until stamped, then every 10s)
         let lastPolyPollMs = 0;
         setInterval(() => {
           const nowMs = Date.now();
           const bounds = getHorizonBounds(state.horizon);
           const secSinceOpen = (nowMs - bounds.startMs) / 1000;
           const hs = getCoinHorizonState(state.activeCoin, state.horizon);
-          const awaitingStamp = hs && !hs.strikeUserEdited && hs.strikeSource !== 'polymarket_us' && secSinceOpen <= 90;
+          const awaitingStamp = hs && !hs.polymarketStamped && !hs.polymarketNoMarket && secSinceOpen <= 90;
           const minGapMs = awaitingStamp ? 2000 : 10000;
           if (nowMs - lastPolyPollMs >= minGapMs) {
             lastPolyPollMs = nowMs;
@@ -3071,7 +3076,6 @@
           }
         }, 1000);
 
-        // 60-second realized volatility refresh
         setInterval(() => {
           COIN_KEYS.forEach((k) => recalculateRealizedVolatility(k));
         }, 60000);
