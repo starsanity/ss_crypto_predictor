@@ -174,7 +174,7 @@
           </div>
         </div>
 
-        <!-- KPI 2: Target Strike Price (Kalshi / Boundary Auto-Sync + Protected Manual Override) -->
+        <!-- KPI 2: Target Strike Price (Polymarket US / Boundary Auto-Sync + Protected Manual Override) -->
         <div id="strike-card" class="glass-card rounded-2xl p-4 flex flex-col justify-between gap-2">
           <div class="flex items-center justify-between gap-2">
             <label for="strike-input" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Target Strike Price</label>
@@ -288,42 +288,8 @@
           </div>
         </div>
 
-        <!-- Right Column: Multi-Interval Checkpoint Locks & Implied Settlement Odds -->
+        <!-- Right Column: Implied Settlement Odds & Multi-Interval Checkpoint Locks -->
         <div class="lg:col-span-4 flex flex-col gap-4">
-          <!-- Multi-Interval Checkpoint Locks KPI Card -->
-          <div class="glass-card rounded-2xl p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <h2 class="text-sm font-bold text-white">Checkpoint Locks</h2>
-                <p id="checkpoint-subtitle" class="text-[11px] text-slate-400">4-interval window snapshots</p>
-              </div>
-              <span id="checkpoint-skip-counter" class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700/80">
-                0 Skipped
-              </span>
-            </div>
-
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse font-mono text-xs">
-                <thead>
-                  <tr class="border-b border-slate-800 text-[10px] uppercase text-slate-400">
-                    <th class="py-2 pr-2">Mark</th>
-                    <th class="py-2 px-2">Status</th>
-                    <th class="py-2 px-2">Call</th>
-                    <th class="py-2 pl-2 text-right">Bid / Buffer</th>
-                  </tr>
-                </thead>
-                <tbody id="checkpoint-table-body" class="divide-y divide-slate-800/70">
-                  <!-- Populated dynamically -->
-                </tbody>
-              </table>
-            </div>
-
-            <div class="text-[11px] text-slate-400 pt-2 border-t border-slate-800/70 flex items-center justify-between font-mono">
-              <span>Primary Entry Lock:</span>
-              <span id="primary-lock-badge" class="text-sky-300 font-semibold">T-01:15 (3m45s)</span>
-            </div>
-          </div>
-
           <!-- Implied Settlement Probability & $10.00 Contract Pricing -->
           <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
             <div class="flex items-center justify-between">
@@ -359,6 +325,40 @@
               <div class="canvas-shell h-[125px] sm:h-[135px] rounded-xl bg-slate-950/75 border border-slate-800/80 overflow-hidden">
                 <canvas id="odds-chart-canvas"></canvas>
               </div>
+            </div>
+          </div>
+
+          <!-- Multi-Interval Checkpoint Locks KPI Card -->
+          <div class="glass-card rounded-2xl p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-bold text-white">Checkpoint Locks</h2>
+                <p id="checkpoint-subtitle" class="text-[11px] text-slate-400">4-interval window snapshots</p>
+              </div>
+              <span id="checkpoint-skip-counter" class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700/80">
+                0 Skipped
+              </span>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse font-mono text-xs">
+                <thead>
+                  <tr class="border-b border-slate-800 text-[10px] uppercase text-slate-400">
+                    <th class="py-2 pr-2">Mark</th>
+                    <th class="py-2 px-2">Status</th>
+                    <th class="py-2 px-2">Call</th>
+                    <th class="py-2 pl-2 text-right">Bid / Buffer</th>
+                  </tr>
+                </thead>
+                <tbody id="checkpoint-table-body" class="divide-y divide-slate-800/70">
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+
+            <div class="text-[11px] text-slate-400 pt-2 border-t border-slate-800/70 flex items-center justify-between font-mono">
+              <span>Primary Entry Lock:</span>
+              <span id="primary-lock-badge" class="text-sky-300 font-semibold">T-01:15 (3m45s)</span>
             </div>
           </div>
         </div>
@@ -574,11 +574,11 @@
 
       // --- Asset & Horizon Definitions ---
       const COINS = {
-        BTC: { key: 'BTC', name: 'Bitcoin', pair: 'BTC-USD', kalshiSeries: 'KXBTC15M', decimals: 2, defaultVol: 0.48, spreadBps: 2 },
-        ETH: { key: 'ETH', name: 'Ethereum', pair: 'ETH-USD', kalshiSeries: 'KXETH15M', decimals: 2, defaultVol: 0.58, spreadBps: 2 },
-        SOL: { key: 'SOL', name: 'Solana', pair: 'SOL-USD', kalshiSeries: 'KXSOL15M', decimals: 2, defaultVol: 0.72, spreadBps: 3 },
-        XRP: { key: 'XRP', name: 'Ripple', pair: 'XRP-USD', kalshiSeries: 'KXXRP15M', decimals: 4, defaultVol: 0.68, spreadBps: 3 },
-        DOGE: { key: 'DOGE', name: 'Dogecoin', pair: 'DOGE-USD', kalshiSeries: 'KXDOGE15M', decimals: 5, defaultVol: 0.85, spreadBps: 4 }
+        BTC: { key: 'BTC', name: 'Bitcoin', pair: 'BTC-USD', decimals: 2, defaultVol: 0.48, spreadBps: 2 },
+        ETH: { key: 'ETH', name: 'Ethereum', pair: 'ETH-USD', decimals: 2, defaultVol: 0.58, spreadBps: 2 },
+        SOL: { key: 'SOL', name: 'Solana', pair: 'SOL-USD', decimals: 2, defaultVol: 0.72, spreadBps: 3 },
+        XRP: { key: 'XRP', name: 'Ripple', pair: 'XRP-USD', decimals: 4, defaultVol: 0.68, spreadBps: 3 },
+        DOGE: { key: 'DOGE', name: 'Dogecoin', pair: 'DOGE-USD', decimals: 5, defaultVol: 0.85, spreadBps: 4 }
       };
       const COIN_KEYS = ['BTC', 'ETH', 'SOL', 'XRP', 'DOGE'];
 
@@ -620,8 +620,7 @@
           strikePrice: null,
           strikeUserEdited: false,
           strikeSource: 'coinbase',
-          kalshiTicker: '',
-          kalshiStrikeWindowStartMs: 0,
+          polymarketSlug: '',
           windowSeries: [],
           windowCheckpointLocks: {},
           manualStrikesByWindow: {},
@@ -1002,13 +1001,10 @@
                 }
               }
             });
-
-            if (hKey === '15M') {
-              fetchAllKalshiStrikes();
-            }
           }
         });
 
+        fetchPolymarketUSStrikes();
         syncStrikeSourceUI(state.activeCoin);
       }
 
@@ -1028,67 +1024,133 @@
           els.strikeSourceBadge.textContent = 'MANUAL LOCK';
           els.strikeSourceBadge.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-amber-500/20 text-amber-200 border border-amber-400/40';
           els.strikeAutosyncBtn.classList.remove('hidden');
-          els.strikeSubNote.textContent = 'Protected manual strike';
-        } else if (state.horizon === '15M' && hs.strikeSource === 'kalshi') {
-          els.strikeSourceBadge.textContent = 'KALSHI STRIKE';
+          els.strikeSubNote.textContent = 'Manual strike locked';
+        } else if (hs.strikeSource === 'polymarket_us') {
+          els.strikeSourceBadge.textContent = 'POLYMARKET US';
           els.strikeSourceBadge.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35';
           els.strikeAutosyncBtn.classList.add('hidden');
-          els.strikeSubNote.textContent = hs.kalshiTicker || 'Kalshi floor_strike';
-        } else if (state.horizon === '5M' && hs.strikeSource === 'cdna_open') {
-          els.strikeSourceBadge.textContent = 'CDNA 5M OPEN';
+          els.strikeSubNote.textContent = hs.polymarketSlug ? hs.polymarketSlug : 'Polymarket US target';
+        } else {
+          els.strikeSourceBadge.textContent = hCfg.label === '5M' ? 'CDNA 5M OPEN' : 'COINBASE 15M';
           els.strikeSourceBadge.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30';
           els.strikeAutosyncBtn.classList.add('hidden');
           els.strikeSubNote.textContent = 'Boundary open locked';
-        } else {
-          els.strikeSourceBadge.textContent = 'COINBASE PROXY';
-          els.strikeSourceBadge.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700';
-          els.strikeAutosyncBtn.classList.add('hidden');
-          els.strikeSubNote.textContent = `${hCfg.label} open fallback`;
         }
       }
 
-      // --- Kalshi Public API 15M Strike Sync ---
-      async function fetchKalshiStrikeForCoin(coinKey) {
-        const coinCfg = COINS[coinKey];
-        const hs = getCoinHorizonState(coinKey, '15M');
-        const bounds = getHorizonBounds('15M');
-        if (!coinCfg || !hs || hs.strikeUserEdited || (hs.manualStrikesByWindow && hs.manualStrikesByWindow[bounds.startMs])) return;
+      // --- Polymarket US Public Gateway 5M & 15M Strike Sync ---
+      function extractPolymarketAmount(amt) {
+        if (amt === null || amt === undefined) return null;
+        const raw = typeof amt === 'object' ? amt.value : amt;
+        const num = parseFloat(raw);
+        return isFinite(num) && num > 0 ? num : null;
+      }
 
+      function buildPolymarketSlug(coinKey, hKey, windowStartMs) {
+        const d = new Date(windowStartMs);
+        const yyyy = d.getUTCFullYear();
+        const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+        const dd = String(d.getUTCDate()).padStart(2, '0');
+        const hh = String(d.getUTCHours()).padStart(2, '0');
+        const min = String(d.getUTCMinutes()).padStart(2, '0');
+        return `cpc-${coinKey.toLowerCase()}-updown-${hKey.toLowerCase()}-${yyyy}-${mm}-${dd}-${hh}${min}z`;
+      }
+
+      let polymarketDirectCorsBlocked = false;
+      async function fetchPolymarketJsonWithCorsFallback(targetUrl) {
+        if (!polymarketDirectCorsBlocked) {
+          try {
+            const directRes = await fetch(targetUrl, { cache: 'no-store' });
+            if (directRes.ok) {
+              return await directRes.json();
+            }
+            if (directRes.status === 404) {
+              return null;
+            }
+          } catch (err) {
+            // Browser blocked direct cross-origin fetch; switch to public CORS relay
+            polymarketDirectCorsBlocked = true;
+          }
+        }
+
+        const relays = [
+          `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
+          `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`
+        ];
+
+        for (let i = 0; i < relays.length; i++) {
+          try {
+            const relayRes = await fetch(relays[i], { cache: 'no-store' });
+            if (!relayRes.ok) continue;
+            const text = await relayRes.text();
+            if (!text) continue;
+            return JSON.parse(text);
+          } catch (e) {
+            // Try next relay
+          }
+        }
+        return null;
+      }
+
+      let polymarketFetchInFlight = false;
+      async function fetchPolymarketUSStrikes() {
+        if (polymarketFetchInFlight) return;
+        polymarketFetchInFlight = true;
         try {
-          const url = `https://api.elections.kalshi.com/trade-api/v2/markets?series_ticker=${coinCfg.kalshiSeries}&status=open&limit=5`;
-          const res = await fetch(url, { cache: 'no-store' });
-          if (!res.ok) return;
-          const data = await res.json();
-          const markets = Array.isArray(data.markets) ? data.markets : [];
-          if (markets.length === 0) return;
+          const coinKey = state.activeCoin;
+          const horizonsToCheck = [state.horizon, state.horizon === '5M' ? '15M' : '5M'];
+          let activeUpdated = false;
 
-          const matched = markets.find((m) => {
-            const closeMs = m.close_time ? Date.parse(m.close_time) : 0;
-            return Math.abs(closeMs - bounds.endMs) <= 120000 && isFinite(parseFloat(m.floor_strike));
-          }) || markets.find((m) => isFinite(parseFloat(m.floor_strike)));
+          for (let i = 0; i < horizonsToCheck.length; i++) {
+            const hKey = horizonsToCheck[i];
+            const bounds = getHorizonBounds(hKey);
+            if (!bounds || bounds.startMs <= 0) continue;
 
-          if (matched && !hs.strikeUserEdited) {
-            const floorVal = parseFloat(matched.floor_strike);
-            if (isFinite(floorVal) && floorVal > 0) {
-              hs.strikePrice = floorVal;
-              hs.strikeSource = 'kalshi';
-              hs.kalshiTicker = matched.ticker || coinCfg.kalshiSeries;
-              hs.kalshiStrikeWindowStartMs = bounds.startMs;
-              if (coinKey === state.activeCoin && state.horizon === '15M') {
-                syncStrikeSourceUI(coinKey);
-                scheduleRealtimeRender();
+            const hs = getCoinHorizonState(coinKey, hKey);
+            if (!hs || hs.strikeUserEdited) continue;
+            if (hs.manualStrikesByWindow && hs.manualStrikesByWindow[bounds.startMs]) continue;
+
+            const slug = buildPolymarketSlug(coinKey, hKey, bounds.startMs);
+            const url = `https://gateway.polymarket.us/v1/market/slug/${slug}`;
+            const payload = await fetchPolymarketJsonWithCorsFallback(url);
+            if (!payload) continue;
+
+            const market = payload.market ? payload.market : payload;
+            const terms = market && market.assetPriceTerms ? market.assetPriceTerms : null;
+            if (!terms) continue;
+
+            const ptb = extractPolymarketAmount(terms.priceToBeat) || extractPolymarketAmount(terms.strike);
+            if (!ptb) continue;
+
+            // Re-verify manual lock was not set while request was in flight
+            if (hs.strikeUserEdited || (hs.manualStrikesByWindow && hs.manualStrikesByWindow[bounds.startMs])) {
+              continue;
+            }
+
+            const prevStrike = hs.strikePrice;
+            hs.strikePrice = ptb;
+            hs.strikeSource = 'polymarket_us';
+            hs.polymarketSlug = market.slug || slug;
+
+            if (prevStrike !== ptb) {
+              reEvaluateActiveWindowCheckpoints(coinKey, hKey);
+              if (hKey === state.horizon) {
+                activeUpdated = true;
               }
+            } else if (hKey === state.horizon) {
+              activeUpdated = true;
             }
           }
-        } catch (err) {
-          // Silent fallback to Coinbase proxy on CORS or network issue
-        }
-      }
 
-      function fetchAllKalshiStrikes() {
-        COIN_KEYS.forEach((k, idx) => {
-          setTimeout(() => fetchKalshiStrikeForCoin(k), idx * 140);
-        });
+          if (activeUpdated) {
+            syncStrikeSourceUI(state.activeCoin);
+            scheduleRealtimeRender();
+          }
+        } catch (err) {
+          // Silent fallback to Coinbase/CDNA proxy if Polymarket gateway is unavailable
+        } finally {
+          polymarketFetchInFlight = false;
+        }
       }
 
       // --- Coinbase Real-Time WebSocket & REST Fallback ---
@@ -1340,13 +1402,13 @@
 
           cs.lastCandleFetchMs = nowMs;
           recalculateRealizedVolatility(coinKey);
-
-          // Hydrate active window open strike if not manually edited
+          // Hydrate active window open strike if not manually edited or synced from Polymarket US
           HORIZON_KEYS.forEach((hk) => {
             cs.horizons[hk].rangeWindowsCache = {};
             const hs = cs.horizons[hk];
             const hStart = getHorizonBounds(hk).startMs;
-            if (!hs.strikeUserEdited && !(hs.manualStrikesByWindow && hs.manualStrikesByWindow[hStart]) && !(hk === '15M' && hs.strikeSource === 'kalshi') && hStart > 0) {
+            const hasExternalStrike = hs.strikeSource === 'polymarket_us';
+            if (!hs.strikeUserEdited && !(hs.manualStrikesByWindow && hs.manualStrikesByWindow[hStart]) && !hasExternalStrike && hStart > 0) {
               const startCandle = cs.historicalMinuteMap.get(hStart);
               if (startCandle && startCandle.open > 0) {
                 hs.strikePrice = startCandle.open;
@@ -2638,32 +2700,61 @@
         syncWindowBoundaries(Date.now());
         syncStrikeSourceUI(state.activeCoin);
 
-        if (newHorizon === '15M') {
-          fetchAllKalshiStrikes();
+        updateHeaderTrackerPill();
+        if (state.activeTab === 'tracker') {
+          renderTrackerView();
         }
+
+        fetchPolymarketUSStrikes();
         scheduleRealtimeRender();
       }
 
       function switchActiveCoin(coinKey) {
-        if (!COINS[coinKey] || state.activeCoin === coinKey) return;
+        if (!COINS[coinKey]) return;
         state.activeCoin = coinKey;
 
         document.querySelectorAll('.coin-tab-btn').forEach((btn) => {
-          const active = btn.dataset.coin === coinKey;
-          btn.className = active
-            ? 'coin-tab-btn flex items-center justify-between px-3 py-2 rounded-xl border border-sky-500/50 bg-sky-500/10 text-left transition-all'
-            : 'coin-tab-btn flex items-center justify-between px-3 py-2 rounded-xl border border-slate-800 bg-slate-900/60 hover:border-slate-700 text-left transition-all';
+          const isMatch = btn.dataset.coin === coinKey;
+          const isDoge = btn.dataset.coin === 'DOGE';
+          btn.className = isMatch
+            ? `coin-tab-btn ${isDoge ? 'col-span-2 sm:col-span-1 ' : ''}flex items-center justify-between px-3 py-2 rounded-xl border border-sky-500/50 bg-sky-500/10 text-left transition-all`
+            : `coin-tab-btn ${isDoge ? 'col-span-2 sm:col-span-1 ' : ''}flex items-center justify-between px-3 py-2 rounded-xl border border-slate-800 bg-slate-900/60 hover:border-slate-700 text-left transition-all`;
+
+          const nameEl = btn.querySelector('div > div:first-child');
+          if (nameEl) {
+            nameEl.className = isMatch ? 'text-xs font-bold text-white' : 'text-xs font-bold text-slate-200';
+          }
+          const priceEl = document.getElementById(`mini-price-${btn.dataset.coin}`);
+          if (priceEl) {
+            priceEl.className = isMatch
+              ? 'font-mono text-xs font-semibold text-sky-300 tabular-nums'
+              : 'font-mono text-xs font-semibold text-slate-300 tabular-nums';
+          }
         });
 
-        if (state.trackerCoinFilter !== 'ALL') {
-          state.trackerCoinFilter = coinKey;
+        state.trackerCoinFilter = coinKey;
+        if (els.trackerCoinSelect) {
           els.trackerCoinSelect.value = coinKey;
         }
+        state.trackerPage = 1;
+        state.trackerChartHoverIdx = -1;
 
         syncStrikeSourceUI(coinKey);
-        if (state.coins[coinKey].historicalMinuteMap.size < 60) {
-          fetchHistoricalCandlesForCoin(coinKey, 'today', false);
+        fetchPolymarketUSStrikes();
+        updateHeaderTrackerPill();
+        if (state.activeTab === 'tracker') {
+          renderTrackerView();
         }
+
+        const rangeToFetch = state.activeTab === 'tracker' ? state.trackerRange : 'today';
+        fetchHistoricalCandlesForCoin(coinKey, rangeToFetch, true).then(() => {
+          updateHeaderTrackerPill();
+          if (state.activeTab === 'tracker') {
+            renderTrackerView();
+          }
+          scheduleRealtimeRender();
+        });
+
         scheduleRealtimeRender();
       }
 
@@ -2747,9 +2838,7 @@
             hs.strikePrice = startCandle.open;
           }
           syncStrikeSourceUI(coinKey);
-          if (hKey === '15M') {
-            fetchAllKalshiStrikes();
-          }
+          fetchPolymarketUSStrikes();
           reEvaluateActiveWindowCheckpoints(coinKey, hKey);
           reconstructCoinWindowsFromCandles(coinKey);
           if (state.activeTab === 'tracker') {
@@ -2785,13 +2874,21 @@
 
         // Tracker filters
         els.trackerCoinSelect.addEventListener('change', (e) => {
-          state.trackerCoinFilter = e.target.value;
+          const selected = e.target.value;
+          if (selected !== 'ALL' && COINS[selected]) {
+            switchActiveCoin(selected);
+            return;
+          }
+          state.trackerCoinFilter = selected;
           state.trackerPage = 1;
           state.trackerChartHoverIdx = -1;
-          const targetCoins = state.trackerCoinFilter === 'ALL' ? COIN_KEYS : [state.trackerCoinFilter];
+          updateHeaderTrackerPill();
           Promise.allSettled(
-            targetCoins.map((k) => fetchHistoricalCandlesForCoin(k, state.trackerRange, false))
-          ).then(() => renderTrackerView());
+            COIN_KEYS.map((k) => fetchHistoricalCandlesForCoin(k, state.trackerRange, false))
+          ).then(() => {
+            updateHeaderTrackerPill();
+            renderTrackerView();
+          });
           renderTrackerView();
         });
 
@@ -2928,6 +3025,7 @@
         syncLockScheduleDropdown();
         initEventListeners();
         connectCoinbaseWebSocket();
+        fetchPolymarketUSStrikes();
 
         // Active-coin-first initial candle load, staggered for background coins
         fetchHistoricalCandlesForCoin(state.activeCoin, 'today', true).then(() => {
@@ -2940,7 +3038,14 @@
         // 1-second clock & watchdog loop
         setInterval(() => {
           const nowMs = Date.now();
+          const prevActiveStart = getHorizonBounds(state.horizon).startMs;
           syncWindowBoundaries(nowMs);
+          if (prevActiveStart !== getHorizonBounds(state.horizon).startMs) {
+            updateHeaderTrackerPill();
+            if (state.activeTab === 'tracker') {
+              renderTrackerView();
+            }
+          }
           if (state.wsConnected && (nowMs - state.lastWsMessageMs) > 3200) {
             state.wsConnected = false;
             connectCoinbaseWebSocket();
@@ -2951,12 +3056,20 @@
         // 750ms REST fallback tick when WebSocket is disconnected
         setInterval(pollRestTickerFallback, 750);
 
-        // 10-second Kalshi 15M strike sync
+        // 2s Polymarket US priceToBeat sync (polls every 2s until stamped, then every 10s)
+        let lastPolyPollMs = 0;
         setInterval(() => {
-          if (state.horizon === '15M') {
-            fetchAllKalshiStrikes();
+          const nowMs = Date.now();
+          const bounds = getHorizonBounds(state.horizon);
+          const secSinceOpen = (nowMs - bounds.startMs) / 1000;
+          const hs = getCoinHorizonState(state.activeCoin, state.horizon);
+          const awaitingStamp = hs && !hs.strikeUserEdited && hs.strikeSource !== 'polymarket_us' && secSinceOpen <= 90;
+          const minGapMs = awaitingStamp ? 2000 : 10000;
+          if (nowMs - lastPolyPollMs >= minGapMs) {
+            lastPolyPollMs = nowMs;
+            fetchPolymarketUSStrikes();
           }
-        }, 10000);
+        }, 1000);
 
         // 60-second realized volatility refresh
         setInterval(() => {
