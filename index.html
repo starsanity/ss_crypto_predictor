@@ -664,8 +664,6 @@
           strikeSource: 'polymarket_us',
           polymarketStamped: false,
           polymarketNoMarket: false,
-          polymarketFailCount: 0,
-          polymarketCheckedWindowMs: 0,
           polymarketSlug: '',
           polymarketStrikesByWindow: {},
           windowSeries: [],
@@ -676,37 +674,34 @@
         };
       }
 
-      // --- Central Application State (Defaulting to 5M Horizon) ---
+      // --- Central Application State ---
       const state = {
         activeCoin: 'BTC',
         horizon: '5M',
         activeTab: 'terminal',
-        lockAutoBestEdge: true,
-        lockAtSecRemaining: HORIZONS['5M'].defaultLockSec,
-        bestCheckpointCache: {},
-        candleTimeframe: '1m',
-        candleHoverIdx: -1,
-        candleHitboxes: [],
         trackerCoinFilter: 'BTC',
-        trackerSafeOnly: true,
         trackerRange: 'today',
+        trackerSafeOnly: true,
         trackerOutcomeFilter: 'all',
         trackerPage: 1,
-        trackerPageSize: 15,
+        trackerPageSize: 12,
         trackerChartMode: 'equity',
         trackerChartHoverIdx: -1,
         trackerChartHitboxes: [],
-        windowBounds: {
-          '5M': { startMs: 0, endMs: 0 },
-          '15M': { startMs: 0, endMs: 0 }
-        },
-        coins: {},
+        candleTimeframe: '1m',
+        candleHoverIdx: -1,
+        candleHitboxes: [],
+        lockAutoBestEdge: true,
+        lockAtSecRemaining: 75,
+        bestCheckpointCache: {},
+        activeWindowStartByHorizon: { '5M': 0, '15M': 0 },
         wsSocket: null,
         wsConnected: false,
         wsReconnectAttempts: 0,
         lastWsMessageMs: 0,
         renderScheduled: false,
-        lastRenderMs: 0
+        lastRenderMs: 0,
+        coins: {}
       };
 
       COIN_KEYS.forEach((k) => {
@@ -714,8 +709,8 @@
           spotPrice: null,
           bestBid: null,
           bestAsk: null,
-          lastTickMs: 0,
           midpointBuffer: [],
+          lastTickMs: 0,
           tickTimestamps: [],
           annualVol: COINS[k].defaultVol,
           volAuto: true,
@@ -731,7 +726,7 @@
         };
       });
 
-      // --- DOM Element Registry ---
+      // --- Cached DOM References ---
       const els = {
         toastContainer: document.getElementById('toast-container'),
         tabTerminalBtn: document.getElementById('tab-terminal-btn'),
@@ -739,7 +734,6 @@
         navTrackerPill: document.getElementById('nav-tracker-pill'),
         viewTerminal: document.getElementById('view-terminal'),
         viewTracker: document.getElementById('view-tracker'),
-
         spotCardLabel: document.getElementById('spot-card-label'),
         feedLatencyDot: document.getElementById('feed-latency-dot'),
         feedRateLabel: document.getElementById('feed-rate-label'),
@@ -747,19 +741,16 @@
         windowDeltaPill: document.getElementById('window-delta-pill'),
         coinbaseSpotPrice: document.getElementById('coinbase-spot-price'),
         cdnaTrimCount: document.getElementById('cdna-trim-count'),
-
+        strikeInput: document.getElementById('strike-input'),
         strikeSourceBadge: document.getElementById('strike-source-badge'),
         strikeAutosyncBtn: document.getElementById('strike-autosync-btn'),
-        strikeInput: document.getElementById('strike-input'),
         strikeWindowLabel: document.getElementById('strike-window-label'),
         strikeSubNote: document.getElementById('strike-sub-note'),
-
         bufferStatusBadge: document.getElementById('buffer-status-badge'),
         strikeDistanceVal: document.getElementById('strike-distance-val'),
         strikeDistanceBps: document.getElementById('strike-distance-bps'),
         safeBufferRequired: document.getElementById('safe-buffer-required'),
         safeBufferFormula: document.getElementById('safe-buffer-formula'),
-
         countdownTitle: document.getElementById('countdown-title'),
         lockedCallPill: document.getElementById('locked-call-pill'),
         countdownTimer: document.getElementById('countdown-timer'),
@@ -767,38 +758,31 @@
         windowProgressBar: document.getElementById('window-progress-bar'),
         lockedCallDetail: document.getElementById('locked-call-detail'),
         windowElapsedPct: document.getElementById('window-elapsed-pct'),
-
         chartPanelTitle: document.getElementById('chart-panel-title'),
         trajectoryCanvas: document.getElementById('trajectory-canvas'),
-        candleChartTitle: document.getElementById('candle-chart-title'),
-        candleOhlcReadout: document.getElementById('candle-ohlc-readout'),
-        candleTf1m: document.getElementById('candle-tf-1m'),
-        candleTf5m: document.getElementById('candle-tf-5m'),
-        candleChartCanvas: document.getElementById('candle-chart-canvas'),
         volSliderLabel: document.getElementById('vol-slider-label'),
         volValueDisplay: document.getElementById('vol-value-display'),
         volRegimeBadge: document.getElementById('vol-regime-badge'),
         volRealizedBreakdown: document.getElementById('vol-realized-breakdown'),
         volModeToggle: document.getElementById('vol-mode-toggle'),
         volSlider: document.getElementById('vol-slider'),
-
+        candleChartTitle: document.getElementById('candle-chart-title'),
+        candleOhlcReadout: document.getElementById('candle-ohlc-readout'),
+        candleChartCanvas: document.getElementById('candle-chart-canvas'),
         probUpPct: document.getElementById('prob-up-pct'),
         fairBidUp: document.getElementById('fair-bid-up'),
         probDownPct: document.getElementById('prob-down-pct'),
         fairBidDown: document.getElementById('fair-bid-down'),
         probSplitBar: document.getElementById('prob-split-bar'),
         oddsChartCanvas: document.getElementById('odds-chart-canvas'),
-
         checkpointSubtitle: document.getElementById('checkpoint-subtitle'),
         checkpointSkipCounter: document.getElementById('checkpoint-skip-counter'),
         checkpointTableBody: document.getElementById('checkpoint-table-body'),
         primaryLockBadge: document.getElementById('primary-lock-badge'),
-
         trackerCoinSelect: document.getElementById('tracker-coin-select'),
         trackerLockSelect: document.getElementById('tracker-lock-select'),
         trackerSafeOnly: document.getElementById('tracker-safe-only'),
         recWindowStatus: document.getElementById('rec-window-status'),
-
         kpiHitBadge: document.getElementById('kpi-hit-badge'),
         kpiHitRate: document.getElementById('kpi-hit-rate'),
         kpiHitSub: document.getElementById('kpi-hit-sub'),
@@ -815,7 +799,6 @@
         kpiActiveLockTag: document.getElementById('kpi-active-lock-tag'),
         kpiActiveCallMain: document.getElementById('kpi-active-call-main'),
         kpiActiveCallSub: document.getElementById('kpi-active-call-sub'),
-
         trackerChartTitle: document.getElementById('tracker-chart-title'),
         trackerChartBadge: document.getElementById('tracker-chart-badge'),
         trackerChartSubtitle: document.getElementById('tracker-chart-subtitle'),
@@ -823,7 +806,6 @@
         chartModeRanges: document.getElementById('chart-mode-ranges'),
         trackerChartReadout: document.getElementById('tracker-chart-readout'),
         trackerChartCanvas: document.getElementById('tracker-chart-canvas'),
-
         trackerLogSummary: document.getElementById('tracker-log-summary'),
         trackerOutcomeFilter: document.getElementById('tracker-outcome-filter'),
         recTrackerList: document.getElementById('rec-tracker-list'),
@@ -832,16 +814,7 @@
         trackerNextPage: document.getElementById('tracker-next-page')
       };
 
-      // --- Core State & Persistence Helpers ---
-      function getCoinHorizonState(coinKey, hKey) {
-        const cs = state.coins[coinKey];
-        return cs && cs.horizons ? cs.horizons[hKey] : null;
-      }
-
-      function getHorizonBounds(hKey) {
-        return state.windowBounds[hKey] || { startMs: 0, endMs: 0 };
-      }
-
+      // --- Storage Persistence for Manual Strikes ---
       function saveManualStrikesToStorage() {
         try {
           const payload = {};
@@ -864,7 +837,7 @@
           });
           localStorage.setItem(MANUAL_STRIKES_STORAGE_KEY, JSON.stringify(payload));
         } catch (e) {
-          // Ignore storage quota or private-browsing restrictions
+          // Ignore quota or private-browsing storage errors
         }
       }
 
@@ -894,162 +867,155 @@
         }
       }
 
-      // --- Formatting & UI Notification Utilities ---
-      function formatCoinPrice(val, coinKey = state.activeCoin) {
-        if (val === null || val === undefined || !isFinite(val)) return '--';
-        const dec = COINS[coinKey] ? COINS[coinKey].decimals : 2;
-        return `$${Number(val).toLocaleString('en-US', {
-          minimumFractionDigits: dec,
-          maximumFractionDigits: dec
-        })}`;
+      // --- Formatting, Window Bounds & Quantitative Math Helpers ---
+      function showToast(message, type = 'info') {
+        if (!els.toastContainer) return;
+        const el = document.createElement('div');
+        const palette = type === 'warn'
+          ? 'bg-amber-950/95 border-amber-500/40 text-amber-200'
+          : 'bg-slate-900/95 border-sky-500/40 text-sky-200';
+        el.className = `pointer-events-auto rounded-xl border px-3.5 py-2.5 text-xs font-mono shadow-lg transition-opacity duration-300 ${palette}`;
+        el.textContent = message;
+        els.toastContainer.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          setTimeout(() => el.remove(), 320);
+        }, 3400);
       }
 
-      function formatSignedCoinDelta(delta, coinKey = state.activeCoin) {
-        if (delta === null || delta === undefined || !isFinite(delta)) return '--';
-        const dec = COINS[coinKey] ? COINS[coinKey].decimals : 2;
-        const sign = delta >= 0 ? '+' : '-';
-        return `${sign}$${Math.abs(delta).toLocaleString('en-US', {
-          minimumFractionDigits: dec,
-          maximumFractionDigits: dec
-        })}`;
+      function formatCoinPrice(val, coinKey) {
+        if (!isFinite(val) || val <= 0) return '--';
+        const decimals = COINS[coinKey] ? COINS[coinKey].decimals : 2;
+        return '$' + Number(val).toLocaleString('en-US', {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals
+        });
       }
 
-      function formatDurationMmSs(totalSec) {
-        const s = Math.max(0, Math.floor(totalSec));
-        const mins = Math.floor(s / 60);
-        const secs = s % 60;
+      function formatSignedCoinDelta(delta, coinKey) {
+        if (!isFinite(delta)) return '--';
+        const decimals = COINS[coinKey] ? COINS[coinKey].decimals : 2;
+        const sign = delta >= 0 ? '+$' : '-$';
+        return sign + Math.abs(delta).toLocaleString('en-US', {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals
+        });
+      }
+
+      function formatDollars10(val) {
+        const safe = isFinite(val) ? Math.abs(val) : 0;
+        return '$' + safe.toFixed(2);
+      }
+
+      function formatSignedDollars10(val) {
+        const safe = isFinite(val) ? val : 0;
+        const sign = safe >= 0 ? '+$' : '-$';
+        return sign + Math.abs(safe).toFixed(2);
+      }
+
+      function formatDurationMmSs(totalSeconds) {
+        const safe = Math.max(0, Math.floor(totalSeconds));
+        const mins = Math.floor(safe / 60);
+        const secs = safe % 60;
         return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
       }
 
       function formatShortDateLabel(tsMs) {
-        const d = new Date(tsMs);
-        return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        return new Date(tsMs).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
       }
 
       function formatWindowRangeLabel(startMs, endMs) {
-        if (!startMs || !endMs) return '--:-- – --:--';
         const fmt = (ms) => new Date(ms).toLocaleTimeString('en-US', {
           hour: '2-digit',
           minute: '2-digit',
           hour12: false
         });
-        return `${fmt(startMs)} – ${fmt(endMs)}`;
+        return `${fmt(startMs)}–${fmt(endMs)}`;
       }
 
-      function formatDollars10(val) {
-        const n = isFinite(val) ? Math.abs(val) : 0;
-        return `$${n.toFixed(2)}`;
+      function getHorizonBounds(hKey, nowMs = Date.now()) {
+        const hCfg = HORIZONS[hKey] || HORIZONS['5M'];
+        const windowMs = hCfg.windowMs;
+        const startMs = Math.floor(nowMs / windowMs) * windowMs;
+        const endMs = startMs + windowMs;
+        return { startMs, endMs, windowMs };
       }
 
-      function formatSignedDollars10(val) {
-        const n = isFinite(val) ? val : 0;
-        const sign = n >= 0 ? '+' : '-';
-        return `${sign}$${Math.abs(n).toFixed(2)}`;
+      function getCoinHorizonState(coinKey, hKey) {
+        const cs = state.coins[coinKey];
+        return cs && cs.horizons ? cs.horizons[hKey] : null;
       }
 
-      function showToast(message, type = 'info') {
-        if (!els.toastContainer) return;
-        const toast = document.createElement('div');
-        const palette = type === 'warn'
-          ? 'bg-amber-950/95 border-amber-500/50 text-amber-200'
-          : 'bg-slate-900/95 border-sky-500/50 text-sky-200';
-        toast.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border shadow-lg font-mono text-xs transition-opacity duration-300 ${palette}`;
-        toast.textContent = message;
-        els.toastContainer.appendChild(toast);
-        setTimeout(() => {
-          toast.style.opacity = '0';
-          setTimeout(() => toast.remove(), 300);
-        }, 3200);
-      }
-
-      // --- Quantitative Models: CDNA Trimmed Proxy, Safe Buffer & Log-Normal Probability ---
-      function normalCdf(z) {
-        if (!isFinite(z)) return 0.5;
-        if (z < -8) return 0;
-        if (z > 8) return 1;
-        const sign = z < 0 ? -1 : 1;
-        const x = Math.abs(z) / Math.sqrt(2);
-        const t = 1 / (1 + 0.3275911 * x);
+      function normalCdf(x) {
+        const sign = x < 0 ? -1 : 1;
+        const z = Math.abs(x) / Math.SQRT2;
+        const t = 1 / (1 + 0.3275911 * z);
         const a1 = 0.254829592;
         const a2 = -0.284496736;
         const a3 = 1.421413741;
         const a4 = -1.453152027;
         const a5 = 1.061405429;
-        const erf = 1 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
+        const erf = 1 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-z * z);
         return 0.5 * (1 + sign * erf);
       }
 
-      function computeCdnaTrimmedMidpoint(midpoints) {
-        if (!Array.isArray(midpoints) || midpoints.length === 0) return null;
-        if (midpoints.length < 5) {
-          return midpoints.reduce((a, b) => a + b, 0) / midpoints.length;
-        }
-        const sorted = [...midpoints].sort((a, b) => a - b);
-        const trim = Math.floor(sorted.length * 0.2);
-        const trimmed = sorted.slice(trim, sorted.length - trim);
-        return trimmed.reduce((a, b) => a + b, 0) / trimmed.length;
+      function computeCdnaTrimmedMidpoint(buffer) {
+        if (!Array.isArray(buffer) || buffer.length === 0) return null;
+        const sorted = [...buffer].filter((v) => isFinite(v) && v > 0).sort((a, b) => a - b);
+        if (sorted.length === 0) return null;
+        const trim = sorted.length >= 5 ? Math.floor(sorted.length * 0.2) : 0;
+        const core = sorted.slice(trim, sorted.length - trim);
+        const sum = core.reduce((acc, v) => acc + v, 0);
+        return sum / core.length;
       }
 
-      function evaluateCallAtSnapshot(coinKey, strike, cdnaVal, spotVal, secRemaining, annualVol) {
-        const coinCfg = COINS[coinKey] || COINS.BTC;
-        const refPrice = isFinite(cdnaVal) && cdnaVal > 0 ? cdnaVal : spotVal;
-        const diff = refPrice - strike;
-        const absDiff = Math.abs(diff);
-        const bpsDiff = strike > 0 ? (absDiff / strike) * 10000 : 0;
+      function evaluateCallAtSnapshot(coinKey, strike, cdnaPrice, spotPrice, secRemaining, annualVol) {
+        const refPrice = isFinite(cdnaPrice) && cdnaPrice > 0 ? cdnaPrice : spotPrice;
+        const tYears = Math.max(1, secRemaining) / (365 * 24 * 3600);
+        const sigmaStep = Math.max(1e-6, annualVol * Math.sqrt(tYears));
+        const d2 = Math.log(refPrice / strike) / sigmaStep;
+        const probUp = Math.min(0.995, Math.max(0.005, normalCdf(d2)));
+        const probDown = 1 - probUp;
+        const side = probUp >= 0.5 ? 'UP' : 'DOWN';
+        const winProb = side === 'UP' ? probUp : probDown;
+        const fairProbPct = winProb * 100;
+        const maxBid10 = Math.min(9.95, Math.max(0.05, Number((winProb * 10).toFixed(2))));
 
-        const safeSec = Math.max(1, secRemaining);
-        const tYears = safeSec / (365 * 24 * 3600);
-        const sigmaMove = refPrice * annualVol * Math.sqrt(tYears);
-        const spreadPad = strike * (coinCfg.spreadBps / 10000);
-        const safeBuffer = 0.75 * sigmaMove + spreadPad;
+        const spreadBps = COINS[coinKey] ? COINS[coinKey].spreadBps : 2;
+        const safeBuffer = strike * (0.75 * sigmaStep + spreadBps / 10000);
+        const absDiff = Math.abs(refPrice - strike);
+        const bpsDiff = strike > 0 ? (absDiff / strike) * 10000 : 0;
         const isSafeBuffer = absDiff >= safeBuffer;
 
-        const zScore = sigmaMove > 1e-9
-          ? diff / sigmaMove
-          : (diff >= 0 ? 4 : -4);
-        const probUp = Math.min(0.999, Math.max(0.001, normalCdf(zScore)));
-        const probDown = 1 - probUp;
-
-        const side = diff >= 0 ? 'UP' : 'DOWN';
-        const fairProb = side === 'UP' ? probUp : probDown;
-        const fairProbPct = fairProb * 100;
-        const maxBid10 = Math.min(9.95, Math.max(0.05, Number((fairProb * 10).toFixed(2))));
-
         return {
-          absDiff,
-          bpsDiff,
-          safeBuffer,
-          isSafeBuffer,
+          side,
           probUp,
           probDown,
-          side,
+          winProb,
           fairProbPct,
-          maxBid10
+          maxBid10,
+          safeBuffer,
+          absDiff,
+          bpsDiff,
+          isSafeBuffer
         };
       }
 
-      // --- Window Boundary & Strike Synchronization ---
-      function syncWindowBoundaries(nowMs) {
+      function syncWindowBoundaries(nowMs = Date.now()) {
         let anyWindowRolled = false;
 
         HORIZON_KEYS.forEach((hKey) => {
-          const hCfg = HORIZONS[hKey];
-          const startMs = Math.floor(nowMs / hCfg.windowMs) * hCfg.windowMs;
-          const endMs = startMs + hCfg.windowMs;
-          const prevStart = state.windowBounds[hKey].startMs;
-
-          if (prevStart !== startMs) {
+          const { startMs } = getHorizonBounds(hKey, nowMs);
+          if (state.activeWindowStartByHorizon[hKey] !== startMs) {
+            state.activeWindowStartByHorizon[hKey] = startMs;
             anyWindowRolled = true;
-            state.windowBounds[hKey] = { startMs, endMs };
 
             COIN_KEYS.forEach((k) => {
               const cs = state.coins[k];
               const hs = cs.horizons[hKey];
               const polySupported = Boolean(COINS[k].polymarketSupported);
               hs.windowSeries = [];
-              hs.polymarketSlug = polySupported ? buildPolymarketSlug(k, hKey, startMs) : '';
-              hs.polymarketCheckedWindowMs = polySupported ? 0 : startMs;
-              hs.polymarketFailCount = 0;
+              hs.polymarketSlug = '';
 
               const savedManualStrike = hs.manualStrikesByWindow && hs.manualStrikesByWindow[startMs];
               if (isFinite(savedManualStrike) && savedManualStrike > 0) {
@@ -1088,7 +1054,7 @@
         });
 
         if (anyWindowRolled) {
-          fetchPolymarketUSStrikes();
+          syncAllPolymarketUsStrikes(true);
         }
         syncStrikeSourceUI(state.activeCoin);
       }
@@ -1115,19 +1081,19 @@
           els.strikeAutosyncBtn.classList.add('hidden');
           els.strikeSubNote.textContent = hs.polymarketSlug || 'Polymarket priceToBeat';
         } else if (hs.polymarketNoMarket) {
-          els.strikeSourceBadge.textContent = 'POLYMARKET N/A';
+          els.strikeSourceBadge.textContent = 'CDNA BOUNDARY';
           els.strikeSourceBadge.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700';
           els.strikeAutosyncBtn.classList.add('hidden');
-          els.strikeSubNote.textContent = 'CDNA boundary fallback';
+          els.strikeSubNote.textContent = 'Window open (no Poly 5m/15m)';
         } else {
           els.strikeSourceBadge.textContent = 'POLYMARKET SYNC';
           els.strikeSourceBadge.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30';
           els.strikeAutosyncBtn.classList.add('hidden');
-          els.strikeSubNote.textContent = 'Awaiting Polymarket...';
+          els.strikeSubNote.textContent = hs.polymarketSlug || 'Awaiting priceToBeat stamp...';
         }
       }
 
-      // --- Polymarket US Public Gateway 5M & 15M Strike Sync ---
+      // --- Polymarket US Structured assetPriceTerms 5M & 15M Strike Sync ---
       function extractPolymarketAmount(amt) {
         if (amt === null || amt === undefined) return null;
         const raw = typeof amt === 'object' ? amt.value : amt;
@@ -1135,26 +1101,20 @@
         return isFinite(num) && num > 0 ? num : null;
       }
 
-      function buildPolymarketSlug(coinKey, hKey, windowStartMs) {
-        const d = new Date(windowStartMs);
-        const yyyy = d.getUTCFullYear();
-        const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
-        const dd = String(d.getUTCDate()).padStart(2, '0');
-        const hh = String(d.getUTCHours()).padStart(2, '0');
-        const min = String(d.getUTCMinutes()).padStart(2, '0');
-        return `cpc-${coinKey.toLowerCase()}-updown-${hKey.toLowerCase()}-${yyyy}-${mm}-${dd}-${hh}${min}z`;
-      }
-
       let polymarketDirectCorsBlocked = false;
       async function fetchPolymarketJsonWithCorsFallback(targetUrl) {
         if (!polymarketDirectCorsBlocked) {
           try {
-            const directRes = await fetch(targetUrl, { cache: 'no-store' });
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 4500);
+            const directRes = await fetch(targetUrl, {
+              headers: { Accept: 'application/json' },
+              cache: 'no-store',
+              signal: controller.signal
+            });
+            clearTimeout(timeoutId);
             if (directRes.ok) {
-              return { status: 'ok', data: await directRes.json() };
-            }
-            if (directRes.status === 404) {
-              return { status: 'not_found', data: null };
+              return await directRes.json();
             }
           } catch (err) {
             polymarketDirectCorsBlocked = true;
@@ -1163,125 +1123,146 @@
 
         const relays = [
           `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
-          `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`
+          `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`
         ];
 
         for (let i = 0; i < relays.length; i++) {
           try {
-            const relayRes = await fetch(relays[i], { cache: 'no-store' });
-            if (relayRes.status === 404) {
-              return { status: 'not_found', data: null };
-            }
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 5000);
+            const relayRes = await fetch(relays[i], {
+              headers: { Accept: 'application/json' },
+              cache: 'no-store',
+              signal: controller.signal
+            });
+            clearTimeout(timeoutId);
             if (!relayRes.ok) continue;
             const text = await relayRes.text();
             if (!text) continue;
             const parsed = JSON.parse(text);
-            if (parsed && (parsed.code === 5 || parsed.message === 'Not Found')) {
-              return { status: 'not_found', data: null };
+            if (parsed && Array.isArray(parsed.markets)) {
+              return parsed;
             }
-            return { status: 'ok', data: parsed };
           } catch (e) {
             // Try next relay
           }
         }
-        return { status: 'error', data: null };
+        return null;
+      }
+
+      async function fetchPolymarketUsCryptoMarkets() {
+        const allMarkets = [];
+        let cursor = '';
+
+        for (let page = 0; page < 2; page++) {
+          const cursorParam = cursor ? `&cursor=${encodeURIComponent(cursor)}` : '';
+          const url = `https://gateway.polymarket.us/v1/markets?categories=crypto&closed=false&limit=250${cursorParam}`;
+          const payload = await fetchPolymarketJsonWithCorsFallback(url);
+          if (!payload || !Array.isArray(payload.markets)) break;
+
+          allMarkets.push(...payload.markets);
+          if (!payload.nextCursor || payload.markets.length < 250) break;
+          cursor = payload.nextCursor;
+        }
+
+        return allMarkets;
       }
 
       let polymarketFetchInFlight = false;
-      async function fetchPolymarketUSStrikes() {
-        if (polymarketFetchInFlight) return;
+      async function syncAllPolymarketUsStrikes(force = false) {
+        if (polymarketFetchInFlight && !force) return;
         polymarketFetchInFlight = true;
+
         try {
-          const coinKey = state.activeCoin;
-          const coinCfg = COINS[coinKey];
-          if (!coinCfg || !coinCfg.polymarketSupported) {
-            HORIZON_KEYS.forEach((hKey) => {
-              const hs = getCoinHorizonState(coinKey, hKey);
-              const bounds = getHorizonBounds(hKey);
-              if (hs && bounds.startMs > 0) {
-                hs.polymarketNoMarket = true;
-                hs.polymarketCheckedWindowMs = bounds.startMs;
-              }
-            });
-            syncStrikeSourceUI(coinKey);
-            return;
-          }
+          const markets = await fetchPolymarketUsCryptoMarkets();
+          if (!markets.length) return;
 
-          const horizonsToCheck = [state.horizon, state.horizon === '5M' ? '15M' : '5M'];
-          let activeUpdated = false;
+          const activeBounds = {
+            '5M': getHorizonBounds('5M'),
+            '15M': getHorizonBounds('15M')
+          };
 
-          for (let i = 0; i < horizonsToCheck.length; i++) {
-            const hKey = horizonsToCheck[i];
-            const bounds = getHorizonBounds(hKey);
+          let activeViewNeedsRender = false;
+          let trackerNeedsRefresh = false;
+
+          for (let i = 0; i < markets.length; i++) {
+            const market = markets[i];
+            const terms = market && market.assetPriceTerms ? market.assetPriceTerms : null;
+            if (!terms || terms.marketType !== 'ASSET_PRICE_MARKET_TYPE_UP_DOWN') continue;
+
+            const coinKey = String((terms.asset && terms.asset.symbol) || '').toUpperCase();
+            if (!COINS[coinKey] || !COINS[coinKey].polymarketSupported || !state.coins[coinKey]) continue;
+
+            const startMs = Date.parse(terms.windowStart);
+            const endMs = Date.parse(terms.windowEnd);
+            if (!isFinite(startMs) || !isFinite(endMs)) continue;
+
+            const durationMs = endMs - startMs;
+            const horizonKey =
+              Math.abs(durationMs - 300000) <= 5000 ? '5M' :
+              Math.abs(durationMs - 900000) <= 5000 ? '15M' : null;
+            if (!horizonKey) continue;
+
+            const bounds = activeBounds[horizonKey];
             if (!bounds || bounds.startMs <= 0) continue;
+            if (Math.abs(startMs - bounds.startMs) > 5000 || Math.abs(endMs - bounds.endMs) > 5000) {
+              continue;
+            }
 
-            const hs = getCoinHorizonState(coinKey, hKey);
+            const hs = getCoinHorizonState(coinKey, horizonKey);
             if (!hs) continue;
 
-            // Avoid re-querying if this exact window was already stamped, confirmed 404, or hit max retries
-            if (hs.polymarketCheckedWindowMs === bounds.startMs && (hs.polymarketStamped || hs.polymarketNoMarket || hs.polymarketFailCount >= 4)) {
-              continue;
-            }
-
-            const slug = buildPolymarketSlug(coinKey, hKey, bounds.startMs);
-            hs.polymarketSlug = slug;
-
-            const url = `https://gateway.polymarket.us/v1/market/slug/${slug}`;
-            const result = await fetchPolymarketJsonWithCorsFallback(url);
-            if (!result) continue;
-
-            if (result.status === 'not_found') {
-              hs.polymarketNoMarket = true;
-              hs.polymarketCheckedWindowMs = bounds.startMs;
-              if (hKey === state.horizon) activeUpdated = true;
-              continue;
-            }
-
-            if (result.status !== 'ok' || !result.data) {
-              hs.polymarketCheckedWindowMs = bounds.startMs;
-              hs.polymarketFailCount = (hs.polymarketFailCount || 0) + 1;
-              if (hs.polymarketFailCount >= 4) {
-                hs.polymarketNoMarket = true;
-                if (hKey === state.horizon) activeUpdated = true;
+            if (market.slug && !hs.polymarketSlug) {
+              hs.polymarketSlug = market.slug;
+              if (coinKey === state.activeCoin && horizonKey === state.horizon) {
+                syncStrikeSourceUI(coinKey);
               }
-              continue;
             }
 
-            const market = result.data.market ? result.data.market : result.data;
-            const terms = market && market.assetPriceTerms ? market.assetPriceTerms : null;
-            if (!terms) continue;
+            const rawPriceToBeat = extractPolymarketAmount(terms.priceToBeat) || extractPolymarketAmount(terms.strike);
+            if (!rawPriceToBeat) continue;
 
-            const ptb = extractPolymarketAmount(terms.priceToBeat) || extractPolymarketAmount(terms.strike);
-            if (!ptb) continue;
+            const decimals = isFinite(terms.priceDecimals)
+              ? terms.priceDecimals
+              : COINS[coinKey].decimals;
+            const formattedStrike = Number(rawPriceToBeat.toFixed(decimals));
 
-            hs.polymarketStrikesByWindow[bounds.startMs] = ptb;
+            hs.polymarketStrikesByWindow[bounds.startMs] = formattedStrike;
             hs.polymarketStamped = true;
             hs.polymarketNoMarket = false;
-            hs.polymarketCheckedWindowMs = bounds.startMs;
-            hs.polymarketSlug = market.slug || slug;
+            if (market.slug) hs.polymarketSlug = market.slug;
 
-            if (hs.strikeUserEdited || (hs.manualStrikesByWindow && hs.manualStrikesByWindow[bounds.startMs])) {
-              continue;
-            }
+            const hasManualOverride =
+              hs.strikeUserEdited ||
+              (hs.manualStrikesByWindow && isFinite(hs.manualStrikesByWindow[bounds.startMs]));
+
+            if (hasManualOverride) continue;
 
             const prevStrike = hs.strikePrice;
-            hs.strikePrice = ptb;
+            hs.strikePrice = formattedStrike;
             hs.strikeSource = 'polymarket_us';
 
-            if (prevStrike !== ptb) {
-              reEvaluateActiveWindowCheckpoints(coinKey, hKey);
+            if (prevStrike !== formattedStrike) {
+              reEvaluateActiveWindowCheckpoints(coinKey, horizonKey);
+              trackerNeedsRefresh = true;
             }
-            if (hKey === state.horizon) {
-              activeUpdated = true;
+            if (coinKey === state.activeCoin && horizonKey === state.horizon) {
+              syncStrikeSourceUI(coinKey);
+              activeViewNeedsRender = true;
             }
           }
 
-          if (activeUpdated) {
-            syncStrikeSourceUI(state.activeCoin);
+          if (trackerNeedsRefresh) {
+            updateHeaderTrackerPill();
+            if (state.activeTab === 'tracker') {
+              renderTrackerView();
+            }
+          }
+          if (activeViewNeedsRender) {
             scheduleRealtimeRender();
           }
         } catch (err) {
-          // Silent fallback to provisional boundary open if Polymarket gateway is unreachable
+          // Keep provisional boundary open if Polymarket gateway is temporarily unreachable
         } finally {
           polymarketFetchInFlight = false;
         }
@@ -1580,6 +1561,9 @@
 
         try {
           for (let p = 0; p < pagesNeeded; p++) {
+            if (p > 0) {
+              await new Promise((resolve) => setTimeout(resolve, 120));
+            }
             const endSec = Math.floor((nowMs - p * stepMs) / 1000);
             const startSec = endSec - 300 * 60;
             const url = `https://api.exchange.coinbase.com/products/${coinCfg.pair}/candles?granularity=60&start=${new Date(startSec * 1000).toISOString()}&end=${new Date(endSec * 1000).toISOString()}`;
@@ -3288,7 +3272,7 @@
 
         syncLockScheduleDropdown();
         syncStrikeSourceUI(state.activeCoin);
-        fetchPolymarketUSStrikes();
+        syncAllPolymarketUsStrikes(false);
         updateHeaderTrackerPill();
 
         if (state.activeTab === 'tracker') {
@@ -3330,7 +3314,7 @@
         });
 
         syncStrikeSourceUI(coinKey);
-        fetchPolymarketUSStrikes();
+        syncAllPolymarketUsStrikes(false);
         syncLockScheduleDropdown();
         updateHeaderTrackerPill();
         if (state.activeTab === 'tracker') {
@@ -3454,8 +3438,6 @@
           if (!cs || !hs) return;
           hs.strikeUserEdited = false;
           hs.strikeSource = 'polymarket_us';
-          hs.polymarketCheckedWindowMs = 0;
-          hs.polymarketFailCount = 0;
           if (bounds.startMs > 0 && hs.manualStrikesByWindow) {
             delete hs.manualStrikesByWindow[bounds.startMs];
             saveManualStrikesToStorage();
@@ -3475,7 +3457,7 @@
           }
 
           syncStrikeSourceUI(coinKey);
-          fetchPolymarketUSStrikes();
+          syncAllPolymarketUsStrikes(true);
           reEvaluateActiveWindowCheckpoints(coinKey, hKey);
           reconstructCoinWindowsFromCandles(coinKey);
           if (state.activeTab === 'tracker') {
@@ -3669,7 +3651,7 @@
         syncLockScheduleDropdown();
         initEventListeners();
         connectCoinbaseWebSocket();
-        fetchPolymarketUSStrikes();
+        syncAllPolymarketUsStrikes(true);
 
         fetchHistoricalCandlesForCoin(state.activeCoin, 'today', true).then(() => {
           renderAllViews();
@@ -3702,12 +3684,15 @@
           const nowMs = Date.now();
           const bounds = getHorizonBounds(state.horizon);
           const secSinceOpen = (nowMs - bounds.startMs) / 1000;
-          const hs = getCoinHorizonState(state.activeCoin, state.horizon);
-          const awaitingStamp = hs && !hs.polymarketStamped && !hs.polymarketNoMarket && secSinceOpen <= 90;
-          const minGapMs = awaitingStamp ? 2000 : 10000;
+          const awaitingAnyStamp = secSinceOpen >= 0 && secSinceOpen <= 75 && COIN_KEYS.some((k) => {
+            if (!COINS[k].polymarketSupported) return false;
+            const hs = getCoinHorizonState(k, state.horizon);
+            return hs && !hs.strikeUserEdited && !hs.polymarketStamped;
+          });
+          const minGapMs = awaitingAnyStamp ? 2000 : 10000;
           if (nowMs - lastPolyPollMs >= minGapMs) {
             lastPolyPollMs = nowMs;
-            fetchPolymarketUSStrikes();
+            syncAllPolymarketUsStrikes(awaitingAnyStamp);
           }
         }, 1000);
 
