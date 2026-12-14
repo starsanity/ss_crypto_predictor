@@ -248,43 +248,82 @@
 
       <!-- Main Split Workspace: Trajectory Canvas + Settlement Odds & Checkpoint Locks -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <!-- Left Column: Trajectory Chart & Auto-Calibrated Realized Volatility -->
-        <div class="lg:col-span-8 glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 id="chart-panel-title" class="text-sm sm:text-base font-bold text-white">Real-Time Trajectory & 1σ Diffusion Cone (5M)</h2>
-              <p class="text-xs text-slate-400">CDNA trimmed-midpoint & Coinbase spot path vs. Target Strike, Safe Buffer band & forward cone</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-3 text-[11px] font-mono">
-              <span class="flex items-center gap-1.5 text-sky-300"><span class="w-2.5 h-0.5 bg-sky-400 inline-block"></span> CDNA Proxy</span>
-              <span class="flex items-center gap-1.5 text-violet-300"><span class="w-2.5 h-0.5 bg-violet-400 inline-block"></span> Coinbase Spot</span>
-              <span class="flex items-center gap-1.5 text-amber-300"><span class="w-2.5 h-0.5 bg-amber-400 inline-block"></span> Strike</span>
-              <span class="flex items-center gap-1.5 text-emerald-300"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500/25 border border-emerald-400/50 inline-block"></span> Safe Buffer</span>
-            </div>
-          </div>
-
-          <div class="canvas-shell h-[270px] sm:h-[330px] rounded-xl bg-slate-950/75 border border-slate-800/80 overflow-hidden">
-            <canvas id="trajectory-canvas"></canvas>
-          </div>
-
-          <!-- Auto-Calibrated Realized Volatility Control Bar -->
-          <div class="rounded-xl bg-slate-950/75 border border-slate-800/80 p-3 space-y-2.5">
+        <!-- Left Column: Trajectory Chart, Realized Volatility & Live Candlestick Chart -->
+        <div class="lg:col-span-8 flex flex-col gap-4">
+          <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-2">
-                <span id="vol-slider-label" class="text-xs font-mono font-semibold text-slate-200">BTC Implied Annual Vol (σ):</span>
-                <span id="vol-value-display" class="font-mono text-xs font-bold text-sky-300">48%</span>
-                <span id="vol-regime-badge" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                  NORMAL
-                </span>
+              <div>
+                <h2 id="chart-panel-title" class="text-sm sm:text-base font-bold text-white">Real-Time Trajectory & 1σ Diffusion Cone (5M)</h2>
+                <p class="text-xs text-slate-400">CDNA trimmed-midpoint & Coinbase spot path vs. Target Strike, Safe Buffer band & forward cone</p>
               </div>
-              <div class="flex items-center gap-2">
-                <span id="vol-realized-breakdown" class="text-[11px] font-mono text-slate-400 hidden sm:inline">1h: --% • 24h: --%</span>
-                <button id="vol-mode-toggle" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-sky-500/15 text-sky-300 border border-sky-500/35 hover:bg-sky-500/25 transition-colors">
-                  AUTO σ
-                </button>
+              <div class="flex flex-wrap items-center gap-3 text-[11px] font-mono">
+                <span class="flex items-center gap-1.5 text-sky-300"><span class="w-2.5 h-0.5 bg-sky-400 inline-block"></span> CDNA Proxy</span>
+                <span class="flex items-center gap-1.5 text-violet-300"><span class="w-2.5 h-0.5 bg-violet-400 inline-block"></span> Coinbase Spot</span>
+                <span class="flex items-center gap-1.5 text-amber-300"><span class="w-2.5 h-0.5 bg-amber-400 inline-block"></span> Strike</span>
+                <span class="flex items-center gap-1.5 text-emerald-300"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500/25 border border-emerald-400/50 inline-block"></span> Safe Buffer</span>
               </div>
             </div>
-            <input id="vol-slider" type="range" min="15" max="180" step="1" value="48" class="w-full cursor-pointer" />
+
+            <div class="canvas-shell h-[270px] sm:h-[330px] rounded-xl bg-slate-950/75 border border-slate-800/80 overflow-hidden">
+              <canvas id="trajectory-canvas"></canvas>
+            </div>
+
+            <!-- Auto-Calibrated Realized Volatility Control Bar -->
+            <div class="rounded-xl bg-slate-950/75 border border-slate-800/80 p-3 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span id="vol-slider-label" class="text-xs font-mono font-semibold text-slate-200">BTC Implied Annual Vol (σ):</span>
+                  <span id="vol-value-display" class="font-mono text-xs font-bold text-sky-300">48%</span>
+                  <span id="vol-regime-badge" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                    NORMAL
+                  </span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span id="vol-realized-breakdown" class="text-[11px] font-mono text-slate-400 hidden sm:inline">1h: --% • 24h: --%</span>
+                  <button id="vol-mode-toggle" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-sky-500/15 text-sky-300 border border-sky-500/35 hover:bg-sky-500/25 transition-colors">
+                    AUTO σ
+                  </button>
+                </div>
+              </div>
+              <input id="vol-slider" type="range" min="15" max="180" step="1" value="48" class="w-full cursor-pointer" />
+            </div>
+          </div>
+
+          <!-- Live 1m / 5m Candlestick Chart Card -->
+          <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h2 id="candle-chart-title" class="text-sm sm:text-base font-bold text-white">BTC Live Candlestick Chart (1m)</h2>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-sky-500/10 text-sky-300 border border-sky-500/25">
+                    ACTIVE WINDOW SHADED
+                  </span>
+                </div>
+                <p id="candle-ohlc-readout" class="text-[11px] font-mono text-slate-400 mt-0.5">
+                  O: -- • H: -- • L: -- • C: --
+                </p>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <div class="hidden sm:flex items-center gap-2.5 text-[11px] font-mono mr-1">
+                  <span class="flex items-center gap-1 text-emerald-300"><span class="w-2 h-2 rounded-xs bg-emerald-400 inline-block"></span> Bull</span>
+                  <span class="flex items-center gap-1 text-rose-300"><span class="w-2 h-2 rounded-xs bg-rose-400 inline-block"></span> Bear</span>
+                  <span class="flex items-center gap-1 text-amber-300"><span class="w-2.5 h-0.5 bg-amber-400 inline-block"></span> Strike</span>
+                </div>
+                <div class="inline-flex items-center p-1 rounded-xl bg-slate-950/90 border border-slate-800" role="group" aria-label="Candle Timeframe">
+                  <button id="candle-tf-1m" type="button" data-tf="1m" class="candle-tf-btn px-2.5 py-1 rounded-lg text-xs font-mono font-bold transition-all bg-sky-500 text-slate-950">
+                    1m
+                  </button>
+                  <button id="candle-tf-5m" type="button" data-tf="5m" class="candle-tf-btn px-2.5 py-1 rounded-lg text-xs font-mono font-bold transition-all text-slate-400 hover:text-white">
+                    5m
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="canvas-shell h-[230px] sm:h-[265px] rounded-xl bg-slate-950/75 border border-slate-800/80 overflow-hidden">
+              <canvas id="candle-chart-canvas"></canvas>
+            </div>
           </div>
         </div>
 
@@ -356,9 +395,12 @@
               </table>
             </div>
 
-            <div class="text-[11px] text-slate-400 pt-2 border-t border-slate-800/70 flex items-center justify-between font-mono">
-              <span>Primary Entry Lock:</span>
-              <span id="primary-lock-badge" class="text-sky-300 font-semibold">T-01:15 (3m45s)</span>
+            <div class="text-[11px] text-slate-400 pt-2 border-t border-slate-800/70 flex items-center justify-between gap-2 font-mono">
+              <div class="flex items-center gap-1.5">
+                <span>Primary Entry Lock:</span>
+                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30">AUTO EDGE</span>
+              </div>
+              <span id="primary-lock-badge" class="text-sky-300 font-semibold text-right">T-01:15 (3m45s)</span>
             </div>
           </div>
         </div>
@@ -574,11 +616,11 @@
 
       // --- Asset & Horizon Definitions ---
       const COINS = {
-        BTC: { key: 'BTC', name: 'Bitcoin', pair: 'BTC-USD', decimals: 2, defaultVol: 0.48, spreadBps: 2 },
-        ETH: { key: 'ETH', name: 'Ethereum', pair: 'ETH-USD', decimals: 2, defaultVol: 0.58, spreadBps: 2 },
-        SOL: { key: 'SOL', name: 'Solana', pair: 'SOL-USD', decimals: 2, defaultVol: 0.72, spreadBps: 3 },
-        XRP: { key: 'XRP', name: 'Ripple', pair: 'XRP-USD', decimals: 4, defaultVol: 0.68, spreadBps: 3 },
-        DOGE: { key: 'DOGE', name: 'Dogecoin', pair: 'DOGE-USD', decimals: 5, defaultVol: 0.85, spreadBps: 4 }
+        BTC: { key: 'BTC', name: 'Bitcoin', pair: 'BTC-USD', decimals: 2, defaultVol: 0.48, spreadBps: 2, polymarketSupported: true },
+        ETH: { key: 'ETH', name: 'Ethereum', pair: 'ETH-USD', decimals: 2, defaultVol: 0.58, spreadBps: 2, polymarketSupported: true },
+        SOL: { key: 'SOL', name: 'Solana', pair: 'SOL-USD', decimals: 2, defaultVol: 0.72, spreadBps: 3, polymarketSupported: true },
+        XRP: { key: 'XRP', name: 'Ripple', pair: 'XRP-USD', decimals: 4, defaultVol: 0.68, spreadBps: 3, polymarketSupported: true },
+        DOGE: { key: 'DOGE', name: 'Dogecoin', pair: 'DOGE-USD', decimals: 5, defaultVol: 0.85, spreadBps: 4, polymarketSupported: false }
       };
       const COIN_KEYS = ['BTC', 'ETH', 'SOL', 'XRP', 'DOGE'];
 
@@ -622,6 +664,8 @@
           strikeSource: 'polymarket_us',
           polymarketStamped: false,
           polymarketNoMarket: false,
+          polymarketFailCount: 0,
+          polymarketCheckedWindowMs: 0,
           polymarketSlug: '',
           polymarketStrikesByWindow: {},
           windowSeries: [],
@@ -637,7 +681,12 @@
         activeCoin: 'BTC',
         horizon: '5M',
         activeTab: 'terminal',
+        lockAutoBestEdge: true,
         lockAtSecRemaining: HORIZONS['5M'].defaultLockSec,
+        bestCheckpointCache: {},
+        candleTimeframe: '1m',
+        candleHoverIdx: -1,
+        candleHitboxes: [],
         trackerCoinFilter: 'BTC',
         trackerSafeOnly: true,
         trackerRange: 'today',
@@ -721,6 +770,11 @@
 
         chartPanelTitle: document.getElementById('chart-panel-title'),
         trajectoryCanvas: document.getElementById('trajectory-canvas'),
+        candleChartTitle: document.getElementById('candle-chart-title'),
+        candleOhlcReadout: document.getElementById('candle-ohlc-readout'),
+        candleTf1m: document.getElementById('candle-tf-1m'),
+        candleTf5m: document.getElementById('candle-tf-5m'),
+        candleChartCanvas: document.getElementById('candle-chart-canvas'),
         volSliderLabel: document.getElementById('vol-slider-label'),
         volValueDisplay: document.getElementById('vol-value-display'),
         volRegimeBadge: document.getElementById('vol-regime-badge'),
@@ -976,6 +1030,8 @@
 
       // --- Window Boundary & Strike Synchronization ---
       function syncWindowBoundaries(nowMs) {
+        let anyWindowRolled = false;
+
         HORIZON_KEYS.forEach((hKey) => {
           const hCfg = HORIZONS[hKey];
           const startMs = Math.floor(nowMs / hCfg.windowMs) * hCfg.windowMs;
@@ -983,13 +1039,17 @@
           const prevStart = state.windowBounds[hKey].startMs;
 
           if (prevStart !== startMs) {
+            anyWindowRolled = true;
             state.windowBounds[hKey] = { startMs, endMs };
 
             COIN_KEYS.forEach((k) => {
               const cs = state.coins[k];
               const hs = cs.horizons[hKey];
+              const polySupported = Boolean(COINS[k].polymarketSupported);
               hs.windowSeries = [];
-              hs.polymarketSlug = buildPolymarketSlug(k, hKey, startMs);
+              hs.polymarketSlug = polySupported ? buildPolymarketSlug(k, hKey, startMs) : '';
+              hs.polymarketCheckedWindowMs = polySupported ? 0 : startMs;
+              hs.polymarketFailCount = 0;
 
               const savedManualStrike = hs.manualStrikesByWindow && hs.manualStrikesByWindow[startMs];
               if (isFinite(savedManualStrike) && savedManualStrike > 0) {
@@ -1000,10 +1060,10 @@
                 return;
               }
 
-              // Always default target strike to Polymarket US
+              // Always default target strike to Polymarket US where supported
               hs.strikeUserEdited = false;
               hs.strikeSource = 'polymarket_us';
-              hs.polymarketNoMarket = false;
+              hs.polymarketNoMarket = !polySupported;
 
               const cachedPolyStrike = hs.polymarketStrikesByWindow && hs.polymarketStrikesByWindow[startMs];
               if (isFinite(cachedPolyStrike) && cachedPolyStrike > 0) {
@@ -1027,7 +1087,9 @@
           }
         });
 
-        fetchPolymarketUSStrikes();
+        if (anyWindowRolled) {
+          fetchPolymarketUSStrikes();
+        }
         syncStrikeSourceUI(state.activeCoin);
       }
 
@@ -1131,6 +1193,20 @@
         polymarketFetchInFlight = true;
         try {
           const coinKey = state.activeCoin;
+          const coinCfg = COINS[coinKey];
+          if (!coinCfg || !coinCfg.polymarketSupported) {
+            HORIZON_KEYS.forEach((hKey) => {
+              const hs = getCoinHorizonState(coinKey, hKey);
+              const bounds = getHorizonBounds(hKey);
+              if (hs && bounds.startMs > 0) {
+                hs.polymarketNoMarket = true;
+                hs.polymarketCheckedWindowMs = bounds.startMs;
+              }
+            });
+            syncStrikeSourceUI(coinKey);
+            return;
+          }
+
           const horizonsToCheck = [state.horizon, state.horizon === '5M' ? '15M' : '5M'];
           let activeUpdated = false;
 
@@ -1142,6 +1218,11 @@
             const hs = getCoinHorizonState(coinKey, hKey);
             if (!hs) continue;
 
+            // Avoid re-querying if this exact window was already stamped, confirmed 404, or hit max retries
+            if (hs.polymarketCheckedWindowMs === bounds.startMs && (hs.polymarketStamped || hs.polymarketNoMarket || hs.polymarketFailCount >= 4)) {
+              continue;
+            }
+
             const slug = buildPolymarketSlug(coinKey, hKey, bounds.startMs);
             hs.polymarketSlug = slug;
 
@@ -1151,11 +1232,20 @@
 
             if (result.status === 'not_found') {
               hs.polymarketNoMarket = true;
+              hs.polymarketCheckedWindowMs = bounds.startMs;
               if (hKey === state.horizon) activeUpdated = true;
               continue;
             }
 
-            if (result.status !== 'ok' || !result.data) continue;
+            if (result.status !== 'ok' || !result.data) {
+              hs.polymarketCheckedWindowMs = bounds.startMs;
+              hs.polymarketFailCount = (hs.polymarketFailCount || 0) + 1;
+              if (hs.polymarketFailCount >= 4) {
+                hs.polymarketNoMarket = true;
+                if (hKey === state.horizon) activeUpdated = true;
+              }
+              continue;
+            }
 
             const market = result.data.market ? result.data.market : result.data;
             const terms = market && market.assetPriceTerms ? market.assetPriceTerms : null;
@@ -1167,6 +1257,7 @@
             hs.polymarketStrikesByWindow[bounds.startMs] = ptb;
             hs.polymarketStamped = true;
             hs.polymarketNoMarket = false;
+            hs.polymarketCheckedWindowMs = bounds.startMs;
             hs.polymarketSlug = market.slug || slug;
 
             if (hs.strikeUserEdited || (hs.manualStrikesByWindow && hs.manualStrikesByWindow[bounds.startMs])) {
@@ -1223,6 +1314,23 @@
           cs.tickTimestamps.shift();
         }
 
+        // Update live forming 1-minute candle with incoming tick
+        const curMinMs = Math.floor(tsMs / 60000) * 60000;
+        const existingCandle = cs.historicalMinuteMap.get(curMinMs);
+        if (existingCandle) {
+          if (spot > existingCandle.high) existingCandle.high = spot;
+          if (spot < existingCandle.low) existingCandle.low = spot;
+          existingCandle.close = spot;
+        } else {
+          cs.historicalMinuteMap.set(curMinMs, {
+            t: curMinMs,
+            open: spot,
+            high: spot,
+            low: spot,
+            close: spot
+          });
+        }
+
         const cdnaVal = computeCdnaTrimmedMidpoint(cs.midpointBuffer) || spot;
 
         HORIZON_KEYS.forEach((hKey) => {
@@ -1252,6 +1360,69 @@
         }
       }
 
+      function buildFullWindowSeries(coinKey, hKey, nowMs, cdnaVal, spotVal) {
+        const cs = state.coins[coinKey];
+        const hs = getCoinHorizonState(coinKey, hKey);
+        const bounds = getHorizonBounds(hKey);
+        if (!cs || !hs || bounds.startMs <= 0) return [];
+
+        const liveSpot = isFinite(spotVal) && spotVal > 0 ? spotVal : cdnaVal;
+        const livePts = (hs.windowSeries || []).filter((pt) => pt.t >= bounds.startMs && pt.t <= nowMs);
+        const firstLiveT = livePts.length > 0 ? livePts[0].t : nowMs;
+        const prefixPts = [];
+
+        if (firstLiveT > bounds.startMs + 1000) {
+          const windowCandles = Array.from(cs.historicalMinuteMap.values())
+            .filter((c) => c.t >= bounds.startMs && c.t < firstLiveT)
+            .sort((a, b) => a.t - b.t);
+
+          if (windowCandles.length > 0) {
+            if (windowCandles[0].t > bounds.startMs + 1000) {
+              const anchorStart = hs.strikePrice && hs.strikePrice > 0
+                ? hs.strikePrice
+                : windowCandles[0].open;
+              prefixPts.push({ t: bounds.startMs, price: anchorStart, spot: anchorStart });
+            }
+
+            windowCandles.forEach((c) => {
+              prefixPts.push({ t: c.t, price: c.open, spot: c.open });
+              const bullish = c.close >= c.open;
+              const p1 = bullish ? c.low : c.high;
+              const p2 = bullish ? c.high : c.low;
+              if (c.t + 20000 < firstLiveT - 1000) {
+                prefixPts.push({ t: c.t + 20000, price: p1, spot: p1 });
+              }
+              if (c.t + 40000 < firstLiveT - 1000) {
+                prefixPts.push({ t: c.t + 40000, price: p2, spot: p2 });
+              }
+              if (c.t + 59000 < firstLiveT - 1000) {
+                prefixPts.push({ t: c.t + 59000, price: c.close, spot: c.close });
+              }
+            });
+          } else {
+            const fallbackStart = hs.strikePrice && hs.strikePrice > 0 ? hs.strikePrice : cdnaVal;
+            prefixPts.push({ t: bounds.startMs, price: fallbackStart, spot: fallbackStart });
+          }
+        }
+
+        return [...prefixPts, ...livePts, { t: nowMs, price: cdnaVal, spot: liveSpot }];
+      }
+
+      function getHistoricalWindowPriceAt(coinKey, hKey, targetMs, fallbackPrice) {
+        const cs = state.coins[coinKey];
+        const hs = getCoinHorizonState(coinKey, hKey);
+        const bounds = getHorizonBounds(hKey);
+        if (!cs || !hs || bounds.startMs <= 0) return fallbackPrice;
+
+        const minKey = Math.floor(targetMs / 60000) * 60000;
+        const candle = cs.historicalMinuteMap.get(minKey);
+        if (candle && candle.open > 0 && candle.close > 0) {
+          const frac = Math.min(1, Math.max(0, (targetMs - minKey) / 60000));
+          return candle.open + (candle.close - candle.open) * frac;
+        }
+        return fallbackPrice;
+      }
+
       function evaluateActiveWindowCheckpoints(coinKey, hKey, nowMs, cdnaVal, spotVal, bounds) {
         const cs = state.coins[coinKey];
         const hs = getCoinHorizonState(coinKey, hKey);
@@ -1263,22 +1434,34 @@
           hs.windowCheckpointLocks[bounds.startMs] = {};
         }
         const lockBucket = hs.windowCheckpointLocks[bounds.startMs];
+        const livePts = (hs.windowSeries || []).filter((pt) => pt.t >= bounds.startMs);
+        const earliestLiveMs = livePts.length > 0 ? livePts[0].t : nowMs;
 
         hCfg.checkpoints.forEach((cp) => {
-          if (secRemaining <= cp.secRemaining && !lockBucket[cp.secRemaining]) {
-            const snap = evaluateCallAtSnapshot(coinKey, hs.strikePrice, cdnaVal, spotVal, cp.secRemaining, cs.annualVol);
-            lockBucket[cp.secRemaining] = {
-              lockedAtLabel: cp.label,
-              secRemaining: cp.secRemaining,
-              spotAtLock: cdnaVal,
-              strikeAtLock: hs.strikePrice,
-              side: snap.side,
-              fairProbPct: snap.fairProbPct,
-              maxBid10: snap.maxBid10,
-              safeBuffer: snap.safeBuffer,
-              absDiff: snap.absDiff,
-              isSafeBuffer: snap.isSafeBuffer
-            };
+          if (secRemaining <= cp.secRemaining) {
+            const cpTargetMs = bounds.endMs - cp.secRemaining * 1000;
+            const occurredBeforeOpen = earliestLiveMs > cpTargetMs + 3000;
+            const existing = lockBucket[cp.secRemaining];
+
+            if (!existing || (existing.backfilled && occurredBeforeOpen)) {
+              const evalPrice = occurredBeforeOpen
+                ? getHistoricalWindowPriceAt(coinKey, hKey, cpTargetMs, cdnaVal)
+                : cdnaVal;
+              const snap = evaluateCallAtSnapshot(coinKey, hs.strikePrice, evalPrice, evalPrice, cp.secRemaining, cs.annualVol);
+              lockBucket[cp.secRemaining] = {
+                lockedAtLabel: cp.label,
+                secRemaining: cp.secRemaining,
+                spotAtLock: evalPrice,
+                strikeAtLock: hs.strikePrice,
+                side: snap.side,
+                fairProbPct: snap.fairProbPct,
+                maxBid10: snap.maxBid10,
+                safeBuffer: snap.safeBuffer,
+                absDiff: snap.absDiff,
+                isSafeBuffer: snap.isSafeBuffer,
+                backfilled: occurredBeforeOpen
+              };
+            }
           }
         });
       }
@@ -1457,6 +1640,13 @@
           });
 
           reconstructCoinWindowsFromCandles(coinKey);
+          if (coinKey === state.activeCoin) {
+            const curBounds = getHorizonBounds(state.horizon);
+            const curCdna = computeCdnaTrimmedMidpoint(cs.midpointBuffer) || cs.spotPrice;
+            if (curCdna && curBounds.startMs > 0) {
+              evaluateActiveWindowCheckpoints(coinKey, state.horizon, Date.now(), curCdna, cs.spotPrice || curCdna, curBounds);
+            }
+          }
         } catch (err) {
           if (!isSilent) {
             showToast(`Unable to refresh ${coinKey} candle history right now.`, 'warn');
@@ -1607,7 +1797,106 @@
       function reconstructCoinWindowsFromCandles(coinKey) {
         const hs = getCoinHorizonState(coinKey, state.horizon);
         if (!hs) return;
+        if (state.lockAutoBestEdge) {
+          const bestEval = evaluateCheckpointNetEdges(state.trackerCoinFilter, state.horizon);
+          if (bestEval && bestEval.bestCheckpoint) {
+            state.lockAtSecRemaining = bestEval.bestCheckpoint.secRemaining;
+          }
+        }
         hs.recommendations = buildReconstructedRows(coinKey, state.horizon, state.trackerRange, state.lockAtSecRemaining);
+      }
+
+      function evaluateCheckpointNetEdges(coinFilter, hKey, rangeKey = state.trackerRange, safeOnly = state.trackerSafeOnly) {
+        const hCfg = HORIZONS[hKey];
+        if (!hCfg) return null;
+
+        const targetCoins = coinFilter === 'ALL' ? COIN_KEYS : [coinFilter];
+        const nowMs = Date.now();
+        const completedEndMs = Math.floor(nowMs / hCfg.windowMs) * hCfg.windowMs;
+
+        const candleSig = targetCoins.map((k) => {
+          const cs = state.coins[k];
+          const hs = cs && cs.horizons ? cs.horizons[hKey] : null;
+          const mCount = hs && hs.manualStrikesByWindow ? Object.keys(hs.manualStrikesByWindow).length : 0;
+          const pCount = hs && hs.polymarketStrikesByWindow ? Object.keys(hs.polymarketStrikesByWindow).length : 0;
+          return `${k}:${cs ? cs.historicalMinuteMap.size : 0}:${cs ? cs.annualVol.toFixed(3) : 0}:${mCount}:${pCount}`;
+        }).join('|');
+        const cacheKey = `${coinFilter}|${hKey}|${rangeKey}|${safeOnly ? 1 : 0}|${completedEndMs}|${candleSig}`;
+
+        if (state.bestCheckpointCache && state.bestCheckpointCache[cacheKey]) {
+          return state.bestCheckpointCache[cacheKey];
+        }
+
+        const evalRange = (rKey) => {
+          return hCfg.checkpoints.map((cp) => {
+            let rows = [];
+            targetCoins.forEach((k) => {
+              rows = rows.concat(buildReconstructedRows(k, hKey, rKey, cp.secRemaining));
+            });
+            if (safeOnly) {
+              rows = rows.filter((r) => r.isSafeBuffer);
+            }
+            const metrics = computeRangeMetrics(rows);
+            return {
+              checkpoint: cp,
+              netEdge: metrics.netEdge,
+              hitRate: metrics.hitRate,
+              total: metrics.total,
+              hits: metrics.hits,
+              misses: metrics.misses
+            };
+          });
+        };
+
+        let stats = evalRange(rangeKey);
+        let usedRange = rangeKey;
+        const anyTrades = stats.some((s) => s.total > 0);
+
+        if (!anyTrades && rangeKey === 'today') {
+          const yStats = evalRange('yesterday');
+          if (yStats.some((s) => s.total > 0)) {
+            stats = yStats;
+            usedRange = 'yesterday';
+          }
+        }
+
+        let best = null;
+        stats.forEach((item) => {
+          if (!best) {
+            best = item;
+            return;
+          }
+          if (item.total > 0 && best.total === 0) {
+            best = item;
+            return;
+          }
+          if (item.total === 0 && best.total > 0) {
+            return;
+          }
+          if (item.netEdge > best.netEdge + 0.005) {
+            best = item;
+          } else if (Math.abs(item.netEdge - best.netEdge) <= 0.005) {
+            if (item.hitRate > best.hitRate + 0.05) {
+              best = item;
+            } else if (Math.abs(item.hitRate - best.hitRate) <= 0.05 && item.checkpoint.secRemaining === hCfg.defaultLockSec) {
+              best = item;
+            }
+          }
+        });
+
+        const fallbackCp = hCfg.checkpoints.find((c) => c.secRemaining === hCfg.defaultLockSec) || hCfg.checkpoints[2];
+        const result = {
+          bestCheckpoint: best && best.total > 0 ? best.checkpoint : fallbackCp,
+          bestStats: best || { checkpoint: fallbackCp, netEdge: 0, hitRate: 0, total: 0 },
+          allStats: stats,
+          usedRange
+        };
+
+        if (Object.keys(state.bestCheckpointCache).length > 40) {
+          state.bestCheckpointCache = {};
+        }
+        state.bestCheckpointCache[cacheKey] = result;
+        return result;
       }
 
       // --- Canvas HiDPI Helper ---
@@ -1649,6 +1938,77 @@
         if (state.activeTab === 'tracker') {
           renderTrackerView();
         }
+      }
+
+      function renderCheckpointLocksTable(coinKey, hKey, nowMs) {
+        const hs = getCoinHorizonState(coinKey, hKey);
+        const hCfg = HORIZONS[hKey];
+        const bounds = getHorizonBounds(hKey);
+        if (!hs || !hCfg || !els.checkpointTableBody) return;
+
+        const secRemaining = Math.max(0, (bounds.endMs - nowMs) / 1000);
+        const lockBucket = hs.windowCheckpointLocks[bounds.startMs] || {};
+        const bestEval = evaluateCheckpointNetEdges(coinKey, hKey);
+        const primaryCp = bestEval ? bestEval.bestCheckpoint : (hCfg.checkpoints.find((c) => c.primary) || hCfg.checkpoints[2]);
+        const bestStats = bestEval ? bestEval.bestStats : null;
+
+        els.checkpointSubtitle.textContent = `${hCfg.checkpoints.length}-interval window snapshots`;
+        if (bestStats && bestStats.total > 0) {
+          els.primaryLockBadge.textContent = `${primaryCp.label} (${primaryCp.elapsedLabel}) • ${formatSignedDollars10(bestStats.netEdge)}`;
+          els.primaryLockBadge.className = bestStats.netEdge > 0
+            ? 'text-emerald-300 font-semibold text-right tabular-nums'
+            : bestStats.netEdge < 0
+              ? 'text-rose-300 font-semibold text-right tabular-nums'
+              : 'text-sky-300 font-semibold text-right tabular-nums';
+        } else {
+          els.primaryLockBadge.textContent = `${primaryCp.label} (${primaryCp.elapsedLabel})`;
+          els.primaryLockBadge.className = 'text-sky-300 font-semibold text-right tabular-nums';
+        }
+
+        let skippedCount = 0;
+
+        els.checkpointTableBody.innerHTML = hCfg.checkpoints.map((cp) => {
+          const isReached = secRemaining <= cp.secRemaining;
+          const lockEntry = lockBucket[cp.secRemaining];
+          const isPrimary = cp.secRemaining === primaryCp.secRemaining;
+          const rowHighlight = isPrimary ? 'bg-sky-500/10' : '';
+          const markClass = isPrimary ? 'text-sky-300 font-bold' : 'text-slate-200 font-semibold';
+
+          let statusHtml = '';
+          let callHtml = '<span class="text-slate-500">--</span>';
+          let rightHtml = '<span class="text-slate-500">--</span>';
+
+          if (isReached && lockEntry) {
+            if (lockEntry.isSafeBuffer) {
+              statusHtml = '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">LOCKED</span>';
+              const sideCls = lockEntry.side === 'UP' ? 'text-emerald-300' : 'text-rose-300';
+              callHtml = `<span class="font-bold ${sideCls}">BUY ${lockEntry.side}</span>`;
+              rightHtml = `<span class="text-slate-200 font-semibold">Max $${lockEntry.maxBid10.toFixed(2)}</span>`;
+            } else {
+              skippedCount++;
+              statusHtml = '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/35">SKIPPED</span>';
+              callHtml = '<span class="font-semibold text-amber-300/90">NO TRADE</span>';
+              rightHtml = `<span class="text-slate-400">Buf ${formatCoinPrice(lockEntry.safeBuffer, coinKey)}</span>`;
+            }
+          } else {
+            const secUntilCp = Math.max(0, Math.ceil(secRemaining - cp.secRemaining));
+            statusHtml = `<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-800/90 text-sky-300 border border-slate-700/80 tabular-nums">${formatDurationMmSs(secUntilCp)}</span>`;
+          }
+
+          return `
+            <tr class="${rowHighlight}">
+              <td class="py-2.5 pr-2 ${markClass}">${cp.label}${isPrimary ? ' ★' : ''}</td>
+              <td class="py-2.5 px-2">${statusHtml}</td>
+              <td class="py-2.5 px-2">${callHtml}</td>
+              <td class="py-2.5 pl-2 text-right tabular-nums">${rightHtml}</td>
+            </tr>
+          `;
+        }).join('');
+
+        els.checkpointSkipCounter.textContent = `${skippedCount} Skipped`;
+        els.checkpointSkipCounter.className = skippedCount > 0
+          ? 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/35'
+          : 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700/80';
       }
 
       function renderLiveTerminal() {
@@ -1809,73 +2169,256 @@
         renderCheckpointLocksTable(coinKey, hKey, nowMs);
         els.chartPanelTitle.textContent = `Real-Time Trajectory & 1σ Diffusion Cone (${hCfg.label})`;
         renderTrajectoryChart(coinKey, hKey, nowMs);
+        renderCandleChart(coinKey, hKey, nowMs);
         renderSettlementOddsChart(coinKey, hKey, nowMs);
       }
 
-      function renderCheckpointLocksTable(coinKey, hKey, nowMs) {
+      function buildDisplayCandles(coinKey, tfKey) {
+        const cs = state.coins[coinKey];
+        if (!cs || cs.historicalMinuteMap.size === 0) return [];
+        const sorted1m = Array.from(cs.historicalMinuteMap.values()).sort((a, b) => a.t - b.t);
+
+        if (tfKey === '1m') {
+          return sorted1m.slice(-36).map((c) => ({ ...c, spanMs: 60000 }));
+        }
+
+        // Aggregate 1m candles into 5m buckets (matching 5M binary windows)
+        const buckets = new Map();
+        sorted1m.slice(-180).forEach((c) => {
+          const bStart = Math.floor(c.t / 300000) * 300000;
+          const existing = buckets.get(bStart);
+          if (!existing) {
+            buckets.set(bStart, {
+              t: bStart,
+              open: c.open,
+              high: c.high,
+              low: c.low,
+              close: c.close,
+              spanMs: 300000
+            });
+          } else {
+            if (c.high > existing.high) existing.high = c.high;
+            if (c.low < existing.low) existing.low = c.low;
+            existing.close = c.close;
+          }
+        });
+        return Array.from(buckets.values()).sort((a, b) => a.t - b.t).slice(-28);
+      }
+
+      function renderCandleChart(coinKey, hKey, nowMs) {
+        const setup = prepareHiDpiCanvas(els.candleChartCanvas);
+        if (!setup) return;
+        const { ctx, width, height } = setup;
+        ctx.clearRect(0, 0, width, height);
+        state.candleHitboxes = [];
+
+        const cs = state.coins[coinKey];
         const hs = getCoinHorizonState(coinKey, hKey);
-        const hCfg = HORIZONS[hKey];
         const bounds = getHorizonBounds(hKey);
-        if (!hs) return;
+        const tfKey = state.candleTimeframe;
+        els.candleChartTitle.textContent = `${coinKey} Live Candlestick Chart (${tfKey})`;
 
-        const secRemaining = Math.max(0, (bounds.endMs - nowMs) / 1000);
-        const lockBucket = hs.windowCheckpointLocks[bounds.startMs] || {};
-        const primaryCp = hCfg.checkpoints.find((c) => c.primary) || hCfg.checkpoints[2];
-        els.primaryLockBadge.textContent = `${primaryCp.label} (${primaryCp.elapsedLabel})`;
+        const candles = buildDisplayCandles(coinKey, tfKey);
+        if (candles.length === 0) {
+          ctx.fillStyle = '#64748b';
+          ctx.font = '12px JetBrains Mono, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('Loading live Coinbase candle bars...', width / 2, height / 2);
+          return;
+        }
 
-        let skippedCount = 0;
-        els.checkpointTableBody.innerHTML = hCfg.checkpoints.map((cp) => {
-          const locked = lockBucket[cp.secRemaining];
-          const markCls = cp.primary ? 'text-sky-300 font-bold' : 'text-slate-200 font-semibold';
+        const strike = hs ? hs.strikePrice : null;
+        const cdnaVal = computeCdnaTrimmedMidpoint(cs.midpointBuffer) || cs.spotPrice || candles[candles.length - 1].close;
+        const secRemaining = Math.max(2, (bounds.endMs - nowMs) / 1000);
+        const snap = strike && cdnaVal
+          ? evaluateCallAtSnapshot(coinKey, strike, cdnaVal, cs.spotPrice, secRemaining, cs.annualVol)
+          : null;
 
-          if (!locked) {
-            const secsUntilCp = Math.max(0, Math.ceil(secRemaining - cp.secRemaining));
-            return `
-              <tr class="${cp.primary ? 'bg-sky-500/5' : ''}">
-                <td class="py-2.5 pr-2 ${markCls}">${cp.label}</td>
-                <td class="py-2.5 px-2">
-                  <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-800/90 text-slate-300 border border-slate-700/80 tabular-nums">
-                    ${formatDurationMmSs(secsUntilCp)}
-                  </span>
-                </td>
-                <td class="py-2.5 px-2 text-slate-500">--</td>
-                <td class="py-2.5 pl-2 text-right text-slate-500">--</td>
-              </tr>
-            `;
+        const priceCandidates = candles.flatMap((c) => [c.high, c.low]);
+        if (strike && strike > 0) {
+          priceCandidates.push(strike);
+          if (snap) {
+            priceCandidates.push(strike + snap.safeBuffer, strike - snap.safeBuffer);
+          }
+        }
+
+        let minP = Math.min(...priceCandidates);
+        let maxP = Math.max(...priceCandidates);
+        const padSpan = Math.max((maxP - minP) * 0.12, (strike || minP) * 0.00035);
+        minP -= padSpan;
+        maxP += padSpan;
+
+        const padL = 12;
+        const padR = 74;
+        const padT = 16;
+        const padB = 24;
+        const plotW = Math.max(60, width - padL - padR);
+        const plotH = Math.max(45, height - padT - padB);
+        const yForPrice = (p) => padT + ((maxP - p) / (maxP - minP)) * plotH;
+
+        // Horizontal gridlines & right-hand price axis
+        ctx.strokeStyle = 'rgba(51, 65, 85, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.font = '10px JetBrains Mono, monospace';
+        ctx.fillStyle = '#94a3b8';
+        ctx.textAlign = 'left';
+
+        for (let i = 0; i <= 4; i++) {
+          const p = minP + ((maxP - minP) * i) / 4;
+          const y = yForPrice(p);
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(padL + plotW, y);
+          ctx.stroke();
+          ctx.fillText(formatCoinPrice(p, coinKey), padL + plotW + 8, y + 3);
+        }
+
+        // Safe Buffer shaded band & Target Strike dashed line
+        if (strike && strike > 0) {
+          if (snap) {
+            const yBufTop = yForPrice(strike + snap.safeBuffer);
+            const yBufBot = yForPrice(strike - snap.safeBuffer);
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.07)';
+            ctx.fillRect(padL, yBufTop, plotW, Math.max(2, yBufBot - yBufTop));
+          }
+          const yStrike = yForPrice(strike);
+          ctx.save();
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 1.25;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(padL, yStrike);
+          ctx.lineTo(padL + plotW, yStrike);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        const slotW = plotW / candles.length;
+        const bodyW = Math.max(3, Math.min(16, slotW * 0.64));
+        const curBucketStart = Math.floor(nowMs / (tfKey === '5m' ? 300000 : 60000)) * (tfKey === '5m' ? 300000 : 60000);
+
+        // Shade candles belonging to the active binary window
+        candles.forEach((c, idx) => {
+          const xCenter = padL + slotW * (idx + 0.5);
+          const xLeft = padL + slotW * idx;
+          if (bounds.startMs > 0 && c.t >= bounds.startMs && c.t < bounds.endMs) {
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.07)';
+            ctx.fillRect(xLeft, padT, slotW, plotH);
+            if (c.t === bounds.startMs) {
+              ctx.save();
+              ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+              ctx.setLineDash([2, 3]);
+              ctx.beginPath();
+              ctx.moveTo(xLeft, padT);
+              ctx.lineTo(xLeft, padT + plotH);
+              ctx.stroke();
+              ctx.restore();
+            }
           }
 
-          if (!locked.isSafeBuffer) {
-            skippedCount++;
-            return `
-              <tr class="${cp.primary ? 'bg-sky-500/5' : ''}">
-                <td class="py-2.5 pr-2 ${markCls}">${cp.label}</td>
-                <td class="py-2.5 px-2">
-                  <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/35">
-                    SKIPPED
-                  </span>
-                </td>
-                <td class="py-2.5 px-2 text-slate-400">TIGHT</td>
-                <td class="py-2.5 pl-2 text-right text-slate-400 tabular-nums">Buf ${formatCoinPrice(locked.safeBuffer, coinKey)}</td>
-              </tr>
-            `;
+          const isBull = c.close >= c.open;
+          const color = isBull ? '#34d399' : '#fb7185';
+          const yHigh = yForPrice(c.high);
+          const yLow = yForPrice(c.low);
+          const yOpen = yForPrice(c.open);
+          const yClose = yForPrice(c.close);
+          const bodyTop = Math.min(yOpen, yClose);
+          const bodyH = Math.max(1.8, Math.abs(yClose - yOpen));
+
+          // Wick
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(xCenter, yHigh);
+          ctx.lineTo(xCenter, yLow);
+          ctx.stroke();
+
+          // Candle body
+          ctx.fillStyle = color;
+          ctx.fillRect(xCenter - bodyW / 2, bodyTop, bodyW, bodyH);
+
+          // Highlight live forming candle
+          if (c.t === curBucketStart) {
+            ctx.strokeStyle = '#e0f2fe';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(xCenter - bodyW / 2 - 1, bodyTop - 1, bodyW + 2, bodyH + 2);
           }
 
-          const sideCls = locked.side === 'UP' ? 'text-emerald-300 font-bold' : 'text-rose-300 font-bold';
-          return `
-            <tr class="${cp.primary ? 'bg-sky-500/5' : ''}">
-              <td class="py-2.5 pr-2 ${markCls}">${cp.label}</td>
-              <td class="py-2.5 px-2">
-                <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
-                  LOCKED
-                </span>
-              </td>
-              <td class="py-2.5 px-2 ${sideCls}">BUY ${locked.side}</td>
-              <td class="py-2.5 pl-2 text-right text-slate-200 tabular-nums">Max $${locked.maxBid10.toFixed(2)}</td>
-            </tr>
-          `;
-        }).join('');
+          // Time axis ticks
+          const labelStep = Math.max(1, Math.floor(candles.length / 5));
+          if (idx % labelStep === 0 || idx === candles.length - 1) {
+            const tStr = new Date(c.t).toLocaleTimeString('en-US', {
+              hour: '2-digit',
+              minute: '2-digit',
+              hour12: false
+            });
+            ctx.fillStyle = c.t === curBucketStart ? '#38bdf8' : '#64748b';
+            ctx.font = '9px JetBrains Mono, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(tStr, xCenter, padT + plotH + 14);
+          }
 
-        els.checkpointSkipCounter.textContent = `${skippedCount} Skipped`;
+          state.candleHitboxes.push({
+            x1: xLeft,
+            x2: xLeft + slotW,
+            xCenter,
+            candle: c,
+            idx
+          });
+        });
+
+        // Current live price line & right-axis pill
+        const lastCandle = candles[candles.length - 1];
+        const yLast = yForPrice(lastCandle.close);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.setLineDash([2, 2]);
+        ctx.beginPath();
+        ctx.moveTo(padL, yLast);
+        ctx.lineTo(padL + plotW, yLast);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(padL + plotW + 3, yLast - 8, padR - 5, 16);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 9px JetBrains Mono, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(formatCoinPrice(lastCandle.close, coinKey), padL + plotW + 6, yLast + 3);
+
+        // Crosshair & OHLC readout (hovered candle or live forming candle)
+        const inspectedHit = state.candleHoverIdx >= 0 && state.candleHoverIdx < state.candleHitboxes.length
+          ? state.candleHitboxes[state.candleHoverIdx]
+          : null;
+        const activeCandle = inspectedHit ? inspectedHit.candle : lastCandle;
+
+        if (inspectedHit) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(inspectedHit.xCenter, padT);
+          ctx.lineTo(inspectedHit.xCenter, padT + plotH);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        const cDelta = activeCandle.close - activeCandle.open;
+        const cPct = activeCandle.open > 0 ? (cDelta / activeCandle.open) * 100 : 0;
+        const cTime = new Date(activeCandle.t).toLocaleTimeString('en-US', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false
+        });
+        const deltaCls = cDelta >= 0 ? 'text-emerald-300' : 'text-rose-300';
+        els.candleOhlcReadout.innerHTML = `
+          <span class="text-slate-300 font-semibold">${cTime}</span> •
+          O: <strong class="text-slate-200">${formatCoinPrice(activeCandle.open, coinKey)}</strong> •
+          H: <strong class="text-emerald-300">${formatCoinPrice(activeCandle.high, coinKey)}</strong> •
+          L: <strong class="text-rose-300">${formatCoinPrice(activeCandle.low, coinKey)}</strong> •
+          C: <strong class="text-white">${formatCoinPrice(activeCandle.close, coinKey)}</strong>
+          <span class="${deltaCls} font-semibold">(${cPct >= 0 ? '+' : ''}${cPct.toFixed(2)}%)</span>
+        `;
       }
 
       function renderTrajectoryChart(coinKey, hKey, nowMs) {
@@ -1904,7 +2447,8 @@
         const tYearsRem = secRemaining / (365 * 24 * 3600);
         const sigmaMove = cdnaVal * cs.annualVol * Math.sqrt(tYearsRem);
 
-        const seriesPrices = hs.windowSeries.flatMap((pt) => [pt.price, pt.spot || pt.price]);
+        const pts = buildFullWindowSeries(coinKey, hKey, nowMs, cdnaVal, cs.spotPrice || cdnaVal);
+        const seriesPrices = pts.flatMap((pt) => [pt.price, pt.spot || pt.price]);
         const allCandidates = [
           ...seriesPrices,
           cdnaVal,
@@ -1955,11 +2499,23 @@
         ctx.fillStyle = 'rgba(16, 185, 129, 0.09)';
         ctx.fillRect(padL, yBufTop, plotW, Math.max(2, yBufBot - yBufTop));
 
+        const bestEvalTraj = evaluateCheckpointNetEdges(coinKey, hKey);
+        const primarySecTraj = bestEvalTraj ? bestEvalTraj.bestCheckpoint.secRemaining : hCfg.defaultLockSec;
+
+        // Window start & end timeframe boundary markers
+        ctx.fillStyle = '#64748b';
+        ctx.font = '9px JetBrains Mono, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(`T-${formatDurationMmSs(hCfg.minutes * 60)}`, padL, padT + plotH + 15);
+        ctx.textAlign = 'right';
+        ctx.fillText('00:00', xEnd, padT + plotH + 15);
+
         hCfg.checkpoints.forEach((cp) => {
           const cpMs = bounds.endMs - cp.secRemaining * 1000;
           const xCp = xForMs(cpMs);
+          const isPrimaryCp = cp.secRemaining === primarySecTraj;
           ctx.save();
-          ctx.strokeStyle = cp.primary ? 'rgba(56, 189, 248, 0.45)' : 'rgba(100, 116, 139, 0.28)';
+          ctx.strokeStyle = isPrimaryCp ? 'rgba(56, 189, 248, 0.45)' : 'rgba(100, 116, 139, 0.28)';
           ctx.setLineDash([2, 3]);
           ctx.beginPath();
           ctx.moveTo(xCp, padT);
@@ -1967,7 +2523,7 @@
           ctx.stroke();
           ctx.restore();
 
-          ctx.fillStyle = cp.primary ? '#38bdf8' : '#64748b';
+          ctx.fillStyle = isPrimaryCp ? '#38bdf8' : '#64748b';
           ctx.font = '9px JetBrains Mono, monospace';
           ctx.textAlign = 'center';
           ctx.fillText(cp.label, xCp, padT + plotH + 15);
@@ -2007,10 +2563,6 @@
           ctx.restore();
         }
 
-        const pts = hs.windowSeries.length > 0
-          ? [...hs.windowSeries, { t: nowMs, price: cdnaVal, spot: cs.spotPrice || cdnaVal }]
-          : [{ t: bounds.startMs, price: strike, spot: strike }, { t: nowMs, price: cdnaVal, spot: cs.spotPrice || cdnaVal }];
-
         ctx.strokeStyle = '#c084fc';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
@@ -2032,6 +2584,14 @@
           else ctx.lineTo(x, y);
         });
         ctx.stroke();
+
+        if (pts.length > 0) {
+          const xStart = Math.min(xNow, Math.max(padL, xForMs(pts[0].t)));
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.65)';
+          ctx.beginPath();
+          ctx.arc(xStart, yForPrice(pts[0].price), 2.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
         if (cs.spotPrice) {
           ctx.fillStyle = '#c084fc';
@@ -2105,11 +2665,15 @@
           }
         });
 
+        const bestEvalOdds = evaluateCheckpointNetEdges(coinKey, hKey);
+        const primarySecOdds = bestEvalOdds ? bestEvalOdds.bestCheckpoint.secRemaining : hCfg.defaultLockSec;
+
         hCfg.checkpoints.forEach((cp) => {
           const cpMs = bounds.endMs - cp.secRemaining * 1000;
           const xCp = xForMs(cpMs);
+          const isPrimaryCp = cp.secRemaining === primarySecOdds;
           ctx.save();
-          ctx.strokeStyle = cp.primary ? 'rgba(56, 189, 248, 0.38)' : 'rgba(100, 116, 139, 0.22)';
+          ctx.strokeStyle = isPrimaryCp ? 'rgba(56, 189, 248, 0.38)' : 'rgba(100, 116, 139, 0.22)';
           ctx.setLineDash([2, 3]);
           ctx.beginPath();
           ctx.moveTo(xCp, padT);
@@ -2117,7 +2681,7 @@
           ctx.stroke();
           ctx.restore();
 
-          ctx.fillStyle = cp.primary ? '#38bdf8' : '#64748b';
+          ctx.fillStyle = isPrimaryCp ? '#38bdf8' : '#64748b';
           ctx.font = '8px JetBrains Mono, monospace';
           ctx.textAlign = 'center';
           ctx.fillText(cp.label.replace('T-', ''), xCp, padT + plotH + 12);
@@ -2125,18 +2689,14 @@
 
         const secNow = Math.max(3, (bounds.endMs - nowMs) / 1000);
         const liveSnap = evaluateCallAtSnapshot(coinKey, strike, cdnaVal, cs.spotPrice, secNow, cs.annualVol);
-        const oddsPts = [];
-
-        if (hs.windowSeries.length > 0) {
-          hs.windowSeries.forEach((pt) => {
-            const remSec = Math.max(3, (bounds.endMs - pt.t) / 1000);
-            const snap = evaluateCallAtSnapshot(coinKey, strike, pt.price, pt.spot || pt.price, remSec, cs.annualVol);
-            oddsPts.push({ t: pt.t, probUp: snap.probUp });
-          });
-        } else {
-          oddsPts.push({ t: bounds.startMs, probUp: 0.5 });
-        }
-        oddsPts.push({ t: nowMs, probUp: liveSnap.probUp });
+        const fullSeries = buildFullWindowSeries(coinKey, hKey, nowMs, cdnaVal, cs.spotPrice || cdnaVal);
+        const oddsPts = fullSeries.length > 0
+          ? fullSeries.map((pt) => {
+              const remSec = Math.max(3, (bounds.endMs - pt.t) / 1000);
+              const snap = evaluateCallAtSnapshot(coinKey, strike, pt.price, pt.spot || pt.price, remSec, cs.annualVol);
+              return { t: pt.t, probUp: snap.probUp };
+            })
+          : [{ t: bounds.startMs, probUp: 0.5 }, { t: nowMs, probUp: liveSnap.probUp }];
 
         ctx.fillStyle = 'rgba(16, 185, 129, 0.08)';
         ctx.beginPath();
@@ -2275,8 +2835,8 @@
       }
 
       function updateHeaderTrackerPill() {
-        const coinKey = state.trackerCoinFilter === 'ALL' ? state.activeCoin : state.trackerCoinFilter;
-        reconstructCoinWindowsFromCandles(coinKey);
+        const targetCoins = state.trackerCoinFilter === 'ALL' ? COIN_KEYS : [state.trackerCoinFilter];
+        targetCoins.forEach((k) => reconstructCoinWindowsFromCandles(k));
         const rows = getFilteredTrackerRows();
         const m = computeRangeMetrics(rows);
         const rateStr = m.total > 0 ? `${m.hitRate.toFixed(0)}%` : '--%';
@@ -2301,14 +2861,15 @@
       function renderTrackerView() {
         const coinFilter = state.trackerCoinFilter;
         const targetCoins = coinFilter === 'ALL' ? COIN_KEYS : [coinFilter];
+        syncLockScheduleDropdown();
         targetCoins.forEach((k) => reconstructCoinWindowsFromCandles(k));
 
         const rows = getFilteredTrackerRows();
         const metrics = computeRangeMetrics(rows);
         const hCfg = HORIZONS[state.horizon];
         const bounds = getHorizonBounds(state.horizon);
-        const primaryCp = hCfg.checkpoints.find((c) => c.primary) || hCfg.checkpoints[2];
-        const primaryLockLabel = primaryCp.label;
+        const activeCp = hCfg.checkpoints.find((c) => c.secRemaining === state.lockAtSecRemaining) || hCfg.checkpoints[2];
+        const primaryLockLabel = activeCp.label;
 
         els.kpiHitBadge.textContent = `${metrics.hits}/${metrics.total}`;
         els.kpiHitRate.textContent = metrics.total > 0 ? `${metrics.hitRate.toFixed(1)}%` : '--%';
@@ -2685,69 +3246,92 @@
 
       function syncLockScheduleDropdown() {
         const hCfg = HORIZONS[state.horizon];
-        if (!hCfg.checkpoints.some((c) => c.secRemaining === state.lockAtSecRemaining)) {
-          state.lockAtSecRemaining = hCfg.defaultLockSec;
+        const bestEval = evaluateCheckpointNetEdges(state.trackerCoinFilter, state.horizon);
+        const bestCp = bestEval ? bestEval.bestCheckpoint : (hCfg.checkpoints.find((c) => c.secRemaining === hCfg.defaultLockSec) || hCfg.checkpoints[2]);
+        const bestEdge = bestEval && bestEval.bestStats ? bestEval.bestStats.netEdge : 0;
+
+        if (state.lockAutoBestEdge) {
+          state.lockAtSecRemaining = bestCp.secRemaining;
+        } else if (!hCfg.checkpoints.some((c) => c.secRemaining === state.lockAtSecRemaining)) {
+          state.lockAtSecRemaining = bestCp.secRemaining;
         }
-        els.trackerLockSelect.innerHTML = hCfg.checkpoints.map((cp) => {
-          const selected = cp.secRemaining === state.lockAtSecRemaining ? 'selected' : '';
-          return `<option value="${cp.secRemaining}" ${selected}>Lock: ${cp.label} (${cp.elapsedLabel})</option>`;
+
+        const autoSelected = state.lockAutoBestEdge ? 'selected' : '';
+        const autoOption = `<option value="AUTO" ${autoSelected}>Auto: Best Edge (${bestCp.label} • ${formatSignedDollars10(bestEdge)})</option>`;
+
+        const cpOptions = hCfg.checkpoints.map((cp) => {
+          const selected = !state.lockAutoBestEdge && cp.secRemaining === state.lockAtSecRemaining ? 'selected' : '';
+          const cpStat = bestEval && bestEval.allStats ? bestEval.allStats.find((s) => s.checkpoint.secRemaining === cp.secRemaining) : null;
+          const edgeSuffix = cpStat && cpStat.total > 0 ? ` [${formatSignedDollars10(cpStat.netEdge)}]` : '';
+          return `<option value="${cp.secRemaining}" ${selected}>Lock: ${cp.label} (${cp.elapsedLabel})${edgeSuffix}</option>`;
         }).join('');
+
+        els.trackerLockSelect.innerHTML = autoOption + cpOptions;
       }
 
       function switchHorizon(newHorizon) {
         if (!HORIZONS[newHorizon] || state.horizon === newHorizon) return;
         state.horizon = newHorizon;
-        state.lockAtSecRemaining = HORIZONS[newHorizon].defaultLockSec;
+        syncHorizonButtonsUI();
+        COIN_KEYS.forEach((k) => recalculateRealizedVolatility(k));
+
+        if (state.lockAutoBestEdge) {
+          const bestEval = evaluateCheckpointNetEdges(state.trackerCoinFilter, newHorizon);
+          state.lockAtSecRemaining = bestEval ? bestEval.bestCheckpoint.secRemaining : HORIZONS[newHorizon].defaultLockSec;
+        } else {
+          state.lockAtSecRemaining = HORIZONS[newHorizon].defaultLockSec;
+        }
+
         state.trackerPage = 1;
         state.trackerChartHoverIdx = -1;
+        state.candleHoverIdx = -1;
 
-        COIN_KEYS.forEach((k) => recalculateRealizedVolatility(k));
-        syncHorizonButtonsUI();
         syncLockScheduleDropdown();
-        syncWindowBoundaries(Date.now());
         syncStrikeSourceUI(state.activeCoin);
-
+        fetchPolymarketUSStrikes();
         updateHeaderTrackerPill();
+
         if (state.activeTab === 'tracker') {
+          const targetCoins = state.trackerCoinFilter === 'ALL' ? COIN_KEYS : [state.trackerCoinFilter];
+          Promise.allSettled(
+            targetCoins.map((k) => fetchHistoricalCandlesForCoin(k, state.trackerRange, true))
+          ).then(() => {
+            syncLockScheduleDropdown();
+            updateHeaderTrackerPill();
+            renderTrackerView();
+          });
           renderTrackerView();
         }
 
-        fetchPolymarketUSStrikes();
         scheduleRealtimeRender();
       }
 
       function switchActiveCoin(coinKey) {
         if (!COINS[coinKey]) return;
         state.activeCoin = coinKey;
-
-        document.querySelectorAll('.coin-tab-btn').forEach((btn) => {
-          const isMatch = btn.dataset.coin === coinKey;
-          const isDoge = btn.dataset.coin === 'DOGE';
-          btn.className = isMatch
-            ? `coin-tab-btn ${isDoge ? 'col-span-2 sm:col-span-1 ' : ''}flex items-center justify-between px-3 py-2 rounded-xl border border-sky-500/50 bg-sky-500/10 text-left transition-all`
-            : `coin-tab-btn ${isDoge ? 'col-span-2 sm:col-span-1 ' : ''}flex items-center justify-between px-3 py-2 rounded-xl border border-slate-800 bg-slate-900/60 hover:border-slate-700 text-left transition-all`;
-
-          const nameEl = btn.querySelector('div > div:first-child');
-          if (nameEl) {
-            nameEl.className = isMatch ? 'text-xs font-bold text-white' : 'text-xs font-bold text-slate-200';
-          }
-          const priceEl = document.getElementById(`mini-price-${btn.dataset.coin}`);
-          if (priceEl) {
-            priceEl.className = isMatch
-              ? 'font-mono text-xs font-semibold text-sky-300 tabular-nums'
-              : 'font-mono text-xs font-semibold text-slate-300 tabular-nums';
-          }
-        });
-
         state.trackerCoinFilter = coinKey;
+        state.trackerPage = 1;
+        state.trackerChartHoverIdx = -1;
+        state.candleHoverIdx = -1;
+
         if (els.trackerCoinSelect) {
           els.trackerCoinSelect.value = coinKey;
         }
-        state.trackerPage = 1;
-        state.trackerChartHoverIdx = -1;
+
+        document.querySelectorAll('.coin-tab-btn').forEach((btn) => {
+          const isMatch = btn.dataset.coin === coinKey;
+          btn.className = isMatch
+            ? 'coin-tab-btn flex items-center justify-between px-3 py-2 rounded-xl border border-sky-500/50 bg-sky-500/10 text-left transition-all'
+            : 'coin-tab-btn flex items-center justify-between px-3 py-2 rounded-xl border border-slate-800 bg-slate-900/60 hover:border-slate-700 text-left transition-all';
+          const titleDiv = btn.querySelector('div > div:first-child');
+          const priceDiv = btn.querySelector('div:last-child');
+          if (titleDiv) titleDiv.className = isMatch ? 'text-xs font-bold text-white' : 'text-xs font-bold text-slate-200';
+          if (priceDiv) priceDiv.className = isMatch ? 'font-mono text-xs font-semibold text-sky-300 tabular-nums' : 'font-mono text-xs font-semibold text-slate-300 tabular-nums';
+        });
 
         syncStrikeSourceUI(coinKey);
         fetchPolymarketUSStrikes();
+        syncLockScheduleDropdown();
         updateHeaderTrackerPill();
         if (state.activeTab === 'tracker') {
           renderTrackerView();
@@ -2755,6 +3339,7 @@
 
         const rangeToFetch = state.activeTab === 'tracker' ? state.trackerRange : 'today';
         fetchHistoricalCandlesForCoin(coinKey, rangeToFetch, true).then(() => {
+          syncLockScheduleDropdown();
           updateHeaderTrackerPill();
           if (state.activeTab === 'tracker') {
             renderTrackerView();
@@ -2799,6 +3384,44 @@
         els.tabTerminalBtn.addEventListener('click', () => switchActiveTab('terminal'));
         els.tabTrackerBtn.addEventListener('click', () => switchActiveTab('tracker'));
 
+        document.querySelectorAll('.candle-tf-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.candleTimeframe = btn.dataset.tf;
+            state.candleHoverIdx = -1;
+            document.querySelectorAll('.candle-tf-btn').forEach((b) => {
+              const isMatch = b.dataset.tf === state.candleTimeframe;
+              b.className = isMatch
+                ? 'candle-tf-btn px-2.5 py-1 rounded-lg text-xs font-mono font-bold transition-all bg-sky-500 text-slate-950'
+                : 'candle-tf-btn px-2.5 py-1 rounded-lg text-xs font-mono font-bold transition-all text-slate-400 hover:text-white';
+            });
+            scheduleRealtimeRender();
+          });
+        });
+
+        function handleCandleCanvasPointer(clientX) {
+          const rect = els.candleChartCanvas.getBoundingClientRect();
+          const x = clientX - rect.left;
+          if (!state.candleHitboxes || state.candleHitboxes.length === 0) return;
+          const hit = state.candleHitboxes.find((hb) => x >= hb.x1 && x <= hb.x2);
+          if (hit && state.candleHoverIdx !== hit.idx) {
+            state.candleHoverIdx = hit.idx;
+            scheduleRealtimeRender();
+          }
+        }
+
+        els.candleChartCanvas.addEventListener('mousemove', (e) => handleCandleCanvasPointer(e.clientX));
+        els.candleChartCanvas.addEventListener('touchstart', (e) => {
+          if (e.touches && e.touches[0]) {
+            handleCandleCanvasPointer(e.touches[0].clientX);
+          }
+        }, { passive: true });
+        els.candleChartCanvas.addEventListener('mouseleave', () => {
+          if (state.candleHoverIdx !== -1) {
+            state.candleHoverIdx = -1;
+            scheduleRealtimeRender();
+          }
+        });
+
         els.strikeInput.addEventListener('input', (e) => {
           const val = parseFloat(e.target.value);
           const hs = getCoinHorizonState(state.activeCoin, state.horizon);
@@ -2831,6 +3454,8 @@
           if (!cs || !hs) return;
           hs.strikeUserEdited = false;
           hs.strikeSource = 'polymarket_us';
+          hs.polymarketCheckedWindowMs = 0;
+          hs.polymarketFailCount = 0;
           if (bounds.startMs > 0 && hs.manualStrikesByWindow) {
             delete hs.manualStrikesByWindow[bounds.startMs];
             saveManualStrikesToStorage();
@@ -2903,9 +3528,19 @@
         });
 
         els.trackerLockSelect.addEventListener('change', (e) => {
-          state.lockAtSecRemaining = parseInt(e.target.value, 10);
+          const rawVal = e.target.value;
+          if (rawVal === 'AUTO') {
+            state.lockAutoBestEdge = true;
+            const bestEval = evaluateCheckpointNetEdges(state.trackerCoinFilter, state.horizon);
+            state.lockAtSecRemaining = bestEval ? bestEval.bestCheckpoint.secRemaining : HORIZONS[state.horizon].defaultLockSec;
+          } else {
+            state.lockAutoBestEdge = false;
+            state.lockAtSecRemaining = parseInt(rawVal, 10);
+          }
           state.trackerPage = 1;
           state.trackerChartHoverIdx = -1;
+          syncLockScheduleDropdown();
+          updateHeaderTrackerPill();
           renderTrackerView();
         });
 
